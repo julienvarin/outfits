@@ -5,7 +5,7 @@ from scipy import ndimage as nd
 from make import lama
 # clean: boxes (fractions x0,y0,x1,y1) to repaint; mid: mirror axis (fraction); side; split: two cloth colours levelled; spread: how strong folds are
 C={
- 'tee':dict(side='L',spread=.13,calm=.15,clean=[(.2,.95,.32,1),(.38,0,.62,.055)]),'sweat':dict(side='L',spread=.16),'long':dict(src='sweat',side='L',spread=.13,sx=.93),
+ 'tee':dict(side='L',spread=.13,calm=.15,clean=[(.2,.95,.32,1),(.38,0,.62,.055)]),'sweat':dict(side='L',spread=.16),'long':dict(src='sweat',side='L',spread=.13,sx=.93,clean=[(.4,.085,.6,.21),(.24,.76,.76,.83),(.24,.83,.3,.94),(0,.85,.16,.9)]),
  'hoodie':dict(side='L',spread=.15,calm=.6),'polo':dict(side='L',spread=.11),'knit-polo':dict(side='L',spread=.12),
  'fleece':dict(calm=.6,side='L',spread=.14,split=1),'rain':dict(side='L',spread=.17,clean=[(.22,.33,.5,.47)]),
  'shirt':dict(er=4,side='L',spread=.12,neck=1),'jacket':dict(side='L',spread=.15,neck=1,mid=.522,er=3),'chore':dict(side='L',spread=.16,neck=1,mid=.475,er=3),

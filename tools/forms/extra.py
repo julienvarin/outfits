@@ -42,8 +42,25 @@ c=W2/2
 for sgn in(-1,1):shape([(c+sgn*(w*.5),h*.6),(c+sgn*(w*.525),h*.9),(c+sgn*(w*.45),h*1.24),(c+sgn*(w*.33),h*1.26),(c+sgn*(w*.25),h*1.02),(c+sgn*(w*.24),h*.7)],-.1)
 shape([(c-w*.515,h*.50),(c,h*.55),(c+w*.515,h*.50),(c+w*.53,h*.80),(c,h*.86),(c-w*.53,h*.80)],.02)
 save('trapper',v,al)
+# leggings: the slim trousers, each leg narrowed towards the ankle
+sl=np.asarray(Image.open('site/forms/trousers-slim.webp').convert('RGBA')).astype('f4');h,w=sl.shape[:2];out=np.zeros_like(sl)
+def runs(r):
+    d=np.diff(np.r_[0,(r>90).astype(int),0]);return [(a,b) for a,b in zip(np.where(d==1)[0],np.where(d==-1)[0]) if b-a>12]
+gap=next(y for y in range(int(h*.2),h) if len(runs(sl[y,:,3]))>=2)
+for y in range(h):
+    t=np.clip((y-gap)/(h*.95-gap),0,1);k=.93-.27*t**.8+.05*np.exp(-((t-.55)/.13)**2) # a little calf
+    rr=runs(sl[y,:,3]);legs=rr if y>=gap and len(rr)==2 else [(0,w)]
+    for a,b in legs:
+        a0,b0=(0,(rr[0][1]+rr[1][0])//2) if len(legs)==2 and a==rr[0][0] else ((rr[0][1]+rr[1][0])//2,w) if len(legs)==2 else (0,w)
+        c=(a+b)/2 if len(legs)==2 else w/2; kk=k if len(legs)==2 else .93
+        c2=w/2+(c-w/2)*(.93 if len(legs)==2 else 1); 
+        xs=np.arange(w);src=(xs-c2)/kk+c;m=(src>=a0)&(src<=b0-1)
+        for ch in range(4):
+            v=np.interp(src,np.arange(w),sl[y,:,ch]);out[y,:,ch]=np.where(m&(v>=out[y,:,ch]) if ch==3 else m,v,out[y,:,ch])
+g=out[...,0];ok=out[...,3]>200;sm=nd.gaussian_filter(np.where(ok,g,150),3);g=np.where(ok,150+(sm-150)*.8+(g-sm)*.25,g) # stretchy cloth: fewer creases
+save('leggings',g,out[...,3])
 if __name__=='__main__':
-    O=Image.new('RGB',(1900,620),'white');x=0
-    for k,c in [('tee-boxy','#f1efe9'),('glasses','#1b1b1e'),('tote','#f3f0e6'),('trapper','#8d888d'),('beanie','#7a4f38'),('tote','#1d1f27')]:
+    O=Image.new('RGB',(2250,620),'white');x=0
+    for k,c in [('tee-boxy','#f1efe9'),('glasses','#1b1b1e'),('tote','#f3f0e6'),('leggings','#3a4a60'),('trapper','#8d888d'),('beanie','#7a4f38'),('tote','#1d1f27')]:
         o=tint(Image.open(f'site/forms/{k}.webp'),c);o.thumbnail((310,600));O.paste(o,(x,5),o);x+=316
     O.save('tpl/K.png')

@@ -6,11 +6,11 @@ const PATHS = {
   dots: 'M5.5 12h.01M12 12h.01M18.5 12h.01', box: 'M4 9h16v11H4zM3 4h18v5H3zM10 13h4', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
 };
 const icon = (name, full) => `<svg aria-hidden="true" viewBox="0 0 24 24"${full ? ' class="full"' : ''}><path d="${PATHS[name]}"/></svg>`;
-const HEX = { white: '#ffffff', beige: '#d8c49c', yellow: '#eccb3a', brown: '#8a5a38', red: '#c2322f', pink: '#de7fa4', purple: '#6a5396', navy: '#28345a', blue: '#3a6db0', sky: '#a4cbe8', green: '#2f8257', olive: '#77744a', grey: '#9a9b9e', black: '#1c1c1e' };
+const HEX = { white: '#ffffff', beige: '#d8c49c', yellow: '#eccb3a', brown: '#8a5a38', burgundy: '#5e2230', red: '#c2322f', pink: '#de7fa4', purple: '#6a5396', navy: '#28345a', blue: '#3a6db0', sky: '#a4cbe8', green: '#2f8257', olive: '#77744a', grey: '#9a9b9e', black: '#1c1c1e' };
 // clothing type -> the slot it takes on the body; one piece per slot
 const SLOT = { tee: 'top', shirt: 'top', knit: 'top', jacket: 'outer', trousers: 'bottom', jeans: 'bottom', shorts: 'bottom', shoes: 'shoes', socks: 'socks', hat: 'hat', glasses: 'glasses', bag: 'bag' };
 // clothing type -> its forms, the first one is the usual one. Jeans share the trousers' shapes.
-const SHAPES = Object.keys(SLOT).reduce((m, t) => ({ ...m, [t]: Object.keys(FORMS).filter((f) => FORMS[f].type === (t === 'jeans' ? 'trousers' : t) && !(t === 'jeans' && f === 'cargo')) }), {});
+const SHAPES = Object.keys(SLOT).reduce((m, t) => ({ ...m, [t]: Object.keys(FORMS).filter((f) => FORMS[f].type === (t === 'jeans' ? 'trousers' : t) && !(t === 'jeans' && ['cargo', 'leggings'].includes(f))) }), {});
 const FORM_NAMES = { tee: 'T-shirt', 'tee-boxy': 'Boxy t-shirt', long: 'Long sleeve', sweat: 'Sweatshirt', 'knit-polo': 'Knit polo', chore: 'Long jacket', rain: 'Rain jacket', trousers: 'Normal', 'trousers-slim': 'Slim', 'trousers-baggy': 'Baggy', shorts: 'Short', 'shorts-long': 'Long', bag: 'Handbag' };
 const formName = (f) => FORM_NAMES[f] || cap(f);
 const TYPES = Object.keys(SLOT), STYLES = ['Casual', 'Sport', 'Formal'];
@@ -144,7 +144,7 @@ function showFigure() {
   loadFigure();
   if (!figure && window.Figure) { try { figure = Figure.create($('figure')); } catch (e) { console.error('figure', e); window.Figure = null; } }
   // the figure has the same forms and takes the same look
-  if (figure) Promise.resolve(figure.wear(fitting().map((p) => ({ id: p.id, form: p.form, color: p.color, stripes: p.stripes, print: p.print, cloth: p.cloth })))).catch((e) => console.error('figure', e));
+  if (figure) Promise.resolve(figure.wear(fitting().map((p) => ({ id: p.id, form: p.form === 'leggings' && !Figure.FORMS?.leggings ? 'trousers-slim' : p.form, color: p.color, stripes: p.stripes, print: p.print, cloth: p.cloth })))).catch((e) => console.error('figure', e));
   return !!figure;
 }
 function drawFit() {

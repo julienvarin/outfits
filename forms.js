@@ -16,6 +16,7 @@ const FORMS = {
   "rain": {"w": 689, "h": 900, "type": "jacket", "sleeve": [0.253, 0.584, 0.298, 0.317, 17.807]},
   "trousers": {"w": 379, "h": 900, "type": "trousers"},
   "trousers-slim": {"w": 334, "h": 900, "type": "trousers"},
+  "leggings": {"w": 310, "h": 900, "type": "trousers"},
   "trousers-baggy": {"w": 461, "h": 900, "type": "trousers"},
   "cargo": {"w": 425, "h": 900, "type": "trousers"},
   "shorts": {"w": 760, "h": 881, "type": "shorts"},

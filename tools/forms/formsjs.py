@@ -1,6 +1,6 @@
 import json,os,numpy as np
 from PIL import Image
-T={'tee':['tee','tee-boxy','long','polo'],'shirt':['shirt'],'knit':['sweat','hoodie','knit-polo','fleece'],'jacket':['jacket','chore','rain'],'trousers':['trousers','trousers-slim','trousers-baggy','cargo'],'jeans':[],'shorts':['shorts','shorts-long'],'shoes':['sneakers','boots','loafers','clogs'],'socks':['socks'],'hat':['beanie','cap','trapper'],'glasses':['glasses'],'bag':['bag','tote']}
+T={'tee':['tee','tee-boxy','long','polo'],'shirt':['shirt'],'knit':['sweat','hoodie','knit-polo','fleece'],'jacket':['jacket','chore','rain'],'trousers':['trousers','trousers-slim','leggings','trousers-baggy','cargo'],'jeans':[],'shorts':['shorts','shorts-long'],'shoes':['sneakers','boots','loafers','clogs'],'socks':['socks'],'hat':['beanie','cap','trapper'],'glasses':['glasses'],'bag':['bag','tote']}
 os.makedirs('site/forms/s',exist_ok=True);F={}
 for t,l in T.items():
     for k in l:
