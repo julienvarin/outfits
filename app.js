@@ -9,6 +9,10 @@ const icon = (name, full) => `<svg aria-hidden="true" viewBox="0 0 24 24"${full 
 const HEX = { white: '#ffffff', beige: '#d8c49c', yellow: '#eccb3a', brown: '#8a5a38', red: '#c2322f', pink: '#de7fa4', purple: '#6a5396', navy: '#28345a', blue: '#3a6db0', sky: '#a4cbe8', green: '#2f8257', olive: '#77744a', grey: '#9a9b9e', black: '#1c1c1e' };
 // clothing type -> the slot it takes on the body; one piece per slot
 const SLOT = { tee: 'top', shirt: 'top', knit: 'top', jacket: 'outer', trousers: 'bottom', jeans: 'bottom', shorts: 'bottom', shoes: 'shoes', socks: 'socks', hat: 'hat', glasses: 'glasses', bag: 'bag' };
+// clothing type -> its forms, the first one is the usual one. Jeans share the trousers' shapes.
+const SHAPES = Object.keys(SLOT).reduce((m, t) => ({ ...m, [t]: Object.keys(FORMS).filter((f) => FORMS[f].type === (t === 'jeans' ? 'trousers' : t) && !(t === 'jeans' && f === 'cargo')) }), {});
+const FORM_NAMES = { tee: 'T-shirt', 'tee-boxy': 'Boxy t-shirt', long: 'Long sleeve', sweat: 'Sweatshirt', 'knit-polo': 'Knit polo', chore: 'Long jacket', rain: 'Rain jacket', trousers: 'Normal', 'trousers-slim': 'Slim', 'trousers-baggy': 'Baggy', shorts: 'Short', 'shorts-long': 'Long', bag: 'Handbag' };
+const formName = (f) => FORM_NAMES[f] || cap(f);
 const TYPES = Object.keys(SLOT), STYLES = ['Casual', 'Sport', 'Formal'];
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); if (tag === 'button') e.type = 'button'; for (const [k, v] of Object.entries(props)) k === 'html' ? e.innerHTML = v : k === 'label' ? e.setAttribute('aria-label', v) : k in e ? e[k] = v : e.setAttribute(k, v); e.append(...kids.filter(Boolean)); return e; };
@@ -17,16 +21,18 @@ const img = (src) => el('img', { src, alt: '', draggable: false });
 /* ---------- state ---------- */
 const saved = { pieces: {}, edits: {}, fits: {} };
 const S = { filter: {}, open: null, editing: false, fit: [] };
-let EXAMPLES = [], PICTURES = {}, store = null, P = [], byId = new Map(), FITS = [];
+let EXAMPLES = [], store = null, P = [], byId = new Map(), FITS = [];
 try { const s = JSON.parse(localStorage.wardrobe || '{}'); S.filter = s.filter || {}; S.fit = s.fit || []; } catch {}
 const remember = () => { try { localStorage.wardrobe = JSON.stringify({ filter: S.filter, fit: S.fit }); } catch {} };
 
 function rebuild() {
-  const piece = ([id, type, , colour, brand, style, w, h]) => ({ id, type, colour, brand, style, w, h });
-  const seed = SEED.map((r) => ({ ...piece(r), mine: true, src: `clothes/${r[0]}.webp`, thumb: `clothes/${r[0]}-s.webp` }));
-  const examples = EXAMPLES.map((r) => ({ ...piece(r), mine: false, src: PICTURES[r[0]], thumb: PICTURES[r[0]] }));
-  const added = Object.entries(saved.pieces).filter(([, d]) => d.w > 0 && d.h > 0).sort((a, b) => b[1].at - a[1].at).map(([id, d]) => ({ ...d, id, mine: true, added: true, src: store.url(d.img), thumb: store.url(d.thumb) }));
-  P = [...added, ...seed, ...examples].map((p) => ({ ...p, ...saved.edits[p.id] })).filter((p) => SLOT[p.type]).map((p) => ({ ...p, cat: SLOT[p.type], colour: HEX[p.colour] ? p.colour : 'grey', name: [p.brand, p.colour, p.type].filter(Boolean).join(' ') }));
+  const seed = SEED.map(([id, type, form, colour, brand, style, color, look]) => ({ id, type, form, colour, brand, style, color, ...look, mine: true }));
+  const examples = EXAMPLES.map((p) => ({ ...p, mine: false }));
+  const added = (store ? Object.entries(saved.pieces) : []).sort((a, b) => b[1].at - a[1].at).map(([id, d]) => ({ ...unpackLook(d), id, mine: true, added: true }));
+  P = [...added, ...seed, ...examples].map((p) => ({ ...p, ...saved.edits[p.id] })).filter((p) => SLOT[p.type]).map((p) => {
+    const form = SHAPES[p.type].includes(p.form) ? p.form : SHAPES[p.type][0], colour = HEX[p.colour] ? p.colour : 'grey';
+    return { ...p, form, colour, color: p.color || HEX[colour], cat: SLOT[p.type], w: FORMS[form].w, h: FORMS[form].h, name: [p.brand, p.colour, p.type].filter(Boolean).join(' ') };
+  });
   byId = new Map(P.map((p) => [p.id, p]));
   const own = Object.entries(saved.fits).filter(([, f]) => Array.isArray(f.ids)).sort((a, b) => b[1].at - a[1].at).map(([id, f]) => ({ id, ids: f.ids }));
   FITS = [...own, ...SEED_FITS.map((ids, i) => ({ id: 'photo' + i, ids })).filter((f) => !saved.fits[f.id]?.gone)].map((f) => ({ ...f, ids: f.ids.filter((i) => byId.has(i)) })).filter((f) => f.ids.length);
@@ -46,7 +52,7 @@ function drawGrid() {
   cols = wide ? (n <= 12 ? 6 : n <= 40 ? 10 : 15) : n <= 9 ? 3 : n <= 40 ? 5 : n <= 70 ? 7 : 10;
   const g = $('grid'); g.style.setProperty('--cols', cols);
   if (S.open && !shown.some((p) => p.id === S.open)) S.open = null;
-  g.replaceChildren(...shown.map((p) => { const b = el('button', { className: 'cell', label: p.name }, img(p.thumb)); b.dataset.piece = p.id; return b; }));
+  g.replaceChildren(...shown.map((p) => { const b = el('button', { className: 'cell', label: p.name }, Paint.pic(p, cols <= 5 ? 400 : 200)); b.dataset.piece = p.id; return b; }));
   if (!n) g.append(el('div', { className: 'none', html: icon('box') }));
   if (S.open) unfold(S.open, true);
 }
@@ -62,7 +68,7 @@ function unfold(id, still) {
   if (old && oldTop < from.top && !still) scrollBy(0, -oldH); // keep the row under the finger where it was
   S.open = id; S.editing = editing;
   const p = byId.get(id), i = shown.indexOf(p), last = Math.min(shown.length - 1, (Math.floor(i / cols) + 1) * cols - 1);
-  const big = el('div', { className: 'big' }, img(p.src)); big.dataset.piece = id;
+  const big = el('div', { className: 'big' }, Paint.pic(p, 900)); big.dataset.piece = id;
   const band = el('div', { className: 'open' }, el('div', {}, big, facts(p), S.editing && editor(p)));
   $('grid').children[last].after(band); $('grid').classList.add('has'); cell.classList.add('on');
   if (still) return band.classList.add('in');
@@ -88,6 +94,8 @@ function facts(p) {
   return f;
 }
 const typeRow = (now, pick) => el('div', { className: 'row types' }, ...TYPES.map((t) => el('button', { label: cap(t), 'aria-pressed': String(now === t), onclick: () => pick(t) }, img(`icons/${t}.webp`))));
+// the fits of one type, drawn in the piece's own look
+const shapeRow = (p, pick) => SHAPES[p.type].length > 1 && el('div', { className: 'row shapes' }, ...SHAPES[p.type].map((f) => el('button', { label: formName(f), 'aria-pressed': String(p.form === f), onclick: () => pick(f) }, Paint.pic({ ...p, id: 'shape', form: f, print: null }))));
 const dotRow = (now, pick, list = Object.keys(HEX)) => el('div', { className: 'row dots' }, ...list.map((c) => el('button', { label: cap(c), 'aria-pressed': String(now === c), onclick: () => pick(c), html: `<i class="dot" style="--c:${HEX[c]}"></i>` })));
 function keepRows(box, draw) { const at = [...box.querySelectorAll('.row')].map((r) => r.scrollLeft); draw(); box.querySelectorAll('.row').forEach((r, i) => { r.scrollLeft = at[i] || 0; }); }
 function editor(p) {
@@ -95,7 +103,7 @@ function editor(p) {
   const brand = el('input', { id: 'brand', value: p.brand || '', placeholder: 'Brand', label: 'Brand', maxLength: 40, onchange: (e) => change({ brand: e.target.value.trim() }) });
 const bin = el('button', { label: 'Delete', html: icon('trash'), onclick: () => { const old = saved.pieces[p.id]; save(async () => { await store.remove('pieces', p.id); say('Deleted', () => store.put('pieces', p.id, old)); }); } });
   const boxed = el('button', { label: p.archived ? 'Back to wardrobe' : 'Archive', html: icon('box', p.archived), onclick: () => change({ archived: !p.archived }).then((ok) => ok && say(p.archived ? 'Back' : 'Archived', () => store.put('edits', p.id, { ...saved.edits[p.id], archived: !!p.archived }))) });
-  return el('div', { className: 'edit' }, typeRow(p.type, (type) => change({ type })), dotRow(p.colour, (colour) => change({ colour })),
+  return el('div', { className: 'edit' }, typeRow(p.type, (type) => change({ type, form: SHAPES[type][0] })), shapeRow(p, (form) => change({ form })), dotRow(p.colour, (colour) => change({ colour, color: HEX[colour], cloth: null })),
     el('div', { className: 'row words' }, ...STYLES.map((s) => el('button', { 'aria-pressed': String(p.style === s), onclick: () => change({ style: s }) }, s))), el('div', { className: 'row last' }, brand, boxed, p.added && bin));
 }
 
@@ -125,19 +133,18 @@ function layFlat(ps, W, H, most = 0.8) {
   const l = Math.min(...out.map((e) => e.x)), r = Math.max(...out.map((e) => e.x + e.w)), b = Math.max(...out.map((e) => e.y + e.h)), u = Math.min(W / (r - l), H / b, most);
   return out.sort((a, c) => LAYER.indexOf(a.p.cat) - LAYER.indexOf(c.p.cat)).map((e) => ({ p: e.p, x: e.x * u + (W - (r + l) * u) / 2, y: e.y * u + (H - b * u) / 2, w: e.w * u }));
 }
-function flatPics(ps, W, H, thumb, most) { return layFlat(ps, W, H, most).map((e) => { const i = img(thumb ? e.p.thumb : e.p.src); i.dataset.id = e.p.id; i.style.cssText = `left:${e.x}px;top:${e.y}px;width:${e.w}px`; return i; }); }
+function flatPics(ps, W, H, thumb, most) { return layFlat(ps, W, H, most).map((e) => { const i = Paint.pic(e.p, thumb ? 200 : 400); i.dataset.id = e.p.id; i.style.cssText = `left:${e.x}px;top:${e.y}px;width:${e.w}px`; return i; }); }
 
 let figure = null, figureScript = null;
 // figure.js is large, so it loads the first time the fit opens; until then, or without it, the fit is laid flat
 function loadFigure() {
-  if (figureScript) return;
-  figureScript = el('script', { src: 'figure.js', onload: drawFit, onerror: () => {} }); document.head.append(figureScript);
+  return figureScript ||= new Promise((ok) => document.head.append(el('script', { src: 'figure.js', onload: () => { drawFit(); ok(); }, onerror: ok })));
 }
 function showFigure() {
   loadFigure();
   if (!figure && window.Figure) { try { figure = Figure.create($('figure')); } catch (e) { console.error('figure', e); window.Figure = null; } }
-  // real pieces are known to the figure by id; anything else is described
-  if (figure) Promise.resolve(figure.wear(fitting().map((p) => p.mine && !p.added ? p.id : { id: p.id, type: p.type, color: HEX[p.colour], img: new URL(p.src, location.href).href }))).catch((e) => console.error('figure', e));
+  // the figure has the same forms and takes the same look
+  if (figure) Promise.resolve(figure.wear(fitting().map((p) => ({ id: p.id, form: p.form, color: p.color, stripes: p.stripes, print: p.print, cloth: p.cloth })))).catch((e) => console.error('figure', e));
   return !!figure;
 }
 function drawFit() {
@@ -150,7 +157,7 @@ function drawFit() {
     const keep = new Set(next); [...flat.children].forEach((c) => keep.has(c) || c.remove()); next.forEach((n, i) => { if (flat.children[i] !== n) flat.insertBefore(n, flat.children[i] || null); });
     if (!ps.length) flat.append(el('div', { className: 'hint' }, img('icons/tee.webp')));
   }
-  $('worn').replaceChildren(...ps.map((p) => el('button', { label: 'Take off ' + p.name, onclick: () => takeOff(p.id) }, img(p.thumb))));
+  $('worn').replaceChildren(...ps.map((p) => el('button', { label: 'Take off ' + p.name, onclick: () => takeOff(p.id) }, Paint.pic(p))));
   const mine = FITS.find((f) => sameFit(f.ids));
   $('tools').replaceChildren(el('button', { label: 'Close fit', html: icon('x'), onclick: () => showFit(false) }), el('button', { className: mine ? 'on' : '', label: mine ? 'Remove from saved fits' : 'Save fit', html: icon('heart', mine), disabled: !ps.length, onclick: () => like(mine) }), el('button', { label: 'Shuffle', html: icon('shuffle'), onclick: shuffle }));
   const at = $('fits').scrollLeft;
@@ -202,7 +209,7 @@ function lift(x, y) {
   const { t, id, touch } = press; letGo(); const ghost = el('div', { id: 'ghost' });
   const f = t.dataset.fit && FITS.find((f) => f.id === t.dataset.fit), ids = f ? f.ids : [t.dataset.piece], w = f ? 130 : 110, h = f ? 170 : 130;
   ghost.style.width = w + 'px'; ghost.style.height = h + 'px'; if (f) ghost.className = 'fit';
-  ghost.append(...(f ? flatPics(ids.map((i) => byId.get(i)), w, h, true) : [img(byId.get(ids[0]).src)])); document.body.append(ghost);
+  ghost.append(...(f ? flatPics(ids.map((i) => byId.get(i)), w, h, true) : [Paint.pic(byId.get(ids[0]), 400)])); document.body.append(ghost);
   drag = { id, ids, whole: !!f, t, ghost, w, h, up: touch ? 36 : 0 }; t.classList.add('lifted'); document.body.classList.add('dragging'); $('filters').hidden = true; showFit(true); moveGhost(x, y);
   ghost.animate([{ scale: .5, opacity: .4 }, { scale: 1, opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.34,1.56,.64,1)' }); navigator.vibrate?.(8);
 }
@@ -249,34 +256,45 @@ function cutOut(bitmap, step) {
 }
 const lab = (r, g, b) => { [r, g, b] = [r, g, b].map((v) => (v /= 255) > 0.04045 ? ((v + 0.055) / 1.055) ** 2.4 : v / 12.92); const f = (t) => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116, x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047), y = f(0.2126 * r + 0.7152 * g + 0.0722 * b), z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883); return [116 * y - 16, 500 * (x - y), 200 * (y - z)]; };
 const LABS = Object.entries(HEX).map(([n, h]) => [n, lab(...[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)))]);
-// small copy for the grid, and the colour most of the garment has
-async function shrink(blob) {
+// what the cut-out looks like: its colour group and exact colour here, stripes, print and cloth from the figure's reader
+async function readLook(blob, form) {
   const b = await createImageBitmap(blob), k = Math.min(1, 220 / Math.max(b.width, b.height)), c = el('canvas', { width: Math.max(1, Math.round(b.width * k)), height: Math.max(1, Math.round(b.height * k)) }), x = c.getContext('2d', { willReadFrequently: true });
   x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, c.width, c.height); const d = x.getImageData(0, 0, c.width, c.height).data, votes = {};
   for (let i = 0; i < d.length; i += 28) if (d[i + 3] > 200) { const q = lab(d[i], d[i + 1], d[i + 2]); let best = 1e9, n; for (const [name, l] of LABS) { const e = (q[0] - l[0]) ** 2 * 0.6 + (q[1] - l[1]) ** 2 + (q[2] - l[2]) ** 2; if (e < best) { best = e; n = name; } } votes[n] = (votes[n] || 0) + 1; }
-  // Safari cannot write webp and gives a png instead, which keeps the see-through background too
-  return { thumb: await new Promise((ok, no) => c.toBlob((t) => t ? ok(t) : no(new Error('picture')), 'image/webp', 0.85)), colour: Object.keys(votes).sort((a, z) => votes[z] - votes[a])[0] || 'grey' };
+  const colour = Object.keys(votes).sort((a, z) => votes[z] - votes[a])[0] || 'grey';
+  await loadFigure(); let look = {};
+  if (window.Figure?.look) { const u = URL.createObjectURL(blob); try { look = await Figure.look(u, form); } catch (e) { console.error('look', e); } URL.revokeObjectURL(u); }
+  const { color, stripes, print, cloth } = look; return JSON.parse(JSON.stringify({ colour, color: color || HEX[colour], stripes, print, cloth }));
 }
+// how a look is kept: print and cloth pictures as uploads, stripes as text
+const toBlob = (u) => { const [head, b] = u.split(','); return new Blob([Uint8Array.from(atob(b), (c) => c.charCodeAt(0))], { type: head.slice(5, head.indexOf(';')) }); };
+async function packLook({ type, form, colour, color, stripes, print, cloth }) {
+  const d = { type, form, colour, color }; if (stripes) d.stripes = JSON.stringify(stripes);
+  if (print) d.print = { ...print, img: await store.upload(toBlob(print.img)) };
+  if (cloth) d.cloth = { ...cloth, img: await store.upload(toBlob(cloth.img)) };
+  return d;
+}
+const unpackLook = (d) => ({ ...d, stripes: d.stripes && JSON.parse(d.stripes), print: d.print && { ...d.print, img: store.url(d.print.img) }, cloth: d.cloth && { ...d.cloth, img: store.url(d.cloth.img) } });
 $('file').onchange = (e) => { const idle = $('add').hidden; queue.push(...e.target.files); e.target.value = ''; if (idle) nextPhoto(); };
 async function nextPhoto() {
   const file = queue.shift(); if (!file) { $('add').hidden = true; return; }
   const box = $('found'), msg = $('msg'), url = URL.createObjectURL(file); let gone = false, items = [], now = null;
-  const done = () => { gone = true; URL.revokeObjectURL(url); items.forEach((p) => URL.revokeObjectURL(p.src)); nextPhoto(); };
+  const done = () => { gone = true; URL.revokeObjectURL(url); nextPhoto(); };
   const go = el('button', { className: 'go', label: 'Add to wardrobe', html: icon('tick'), disabled: true });
   $('addbar').replaceChildren(el('button', { label: 'Skip photo', html: icon('x'), onclick: done }), go);
   $('add').hidden = false; $('fix').replaceChildren(); msg.textContent = ''; box.replaceChildren(el('img', { className: 'photo', src: url, alt: '' })); $('addbar').firstChild.focus({ preventScroll: true });
   const draw = () => {
-    box.replaceChildren(...items.map((p) => el('button', { className: (p.on ? 'kept' : '') + (p === now ? ' now' : ''), label: cap(p.type), 'aria-pressed': String(p.on), onclick: () => { if (now === p || !p.on) p.on = !p.on; now = p; draw(); } }, img(p.src), el('span', { className: 'tick', html: icon('tick') }), el('img', { className: 'type', src: `icons/${p.type}.webp`, alt: '' }))));
-    keepRows($('fix'), () => $('fix').replaceChildren(...(now?.on ? [typeRow(now.type, (t) => { now.type = t; draw(); }), dotRow(now.colour, (c) => { now.colour = c; draw(); })] : []))); go.disabled = !items.some((p) => p.on);
+    box.replaceChildren(...items.map((p) => el('button', { className: (p.on ? 'kept' : '') + (p === now ? ' now' : ''), label: cap(p.type), 'aria-pressed': String(p.on), onclick: () => { if (now === p || !p.on) p.on = !p.on; now = p; draw(); } }, Paint.pic(p, 400), el('span', { className: 'tick', html: icon('tick') }), el('img', { className: 'type', src: `icons/${p.type}.webp`, alt: '' }))));
+    keepRows($('fix'), () => $('fix').replaceChildren(...(now?.on ? [typeRow(now.type, async (t) => { const p = now; p.type = t; p.form = SHAPES[t][0]; draw(); const l = await readLook(p.blob, p.form); if (!gone && p.type === t) { Object.assign(p, { stripes: null, print: null, cloth: null }, l); draw(); } }), shapeRow(now, (f) => { now.form = f; draw(); }) || '', dotRow(now.colour, (c) => { Object.assign(now, { colour: c, color: HEX[c], stripes: null, print: null, cloth: null }); draw(); /* a colour picked by hand means plain */ })] : []))); go.disabled = !items.some((p) => p.on);
   };
   try {
     const found = await cutOut(await createImageBitmap(file, { imageOrientation: 'from-image' }), (t) => { if (!gone) msg.textContent = t; }); if (gone) return;
-    for (const p of found) items.push({ ...p, ...await shrink(p.blob), id: newId(), src: URL.createObjectURL(p.blob), on: true }); if (gone) return;
+    for (const p of found) { const form = SHAPES[p.type][0]; items.push({ type: p.type, form, blob: p.blob, ...await readLook(p.blob, form), id: newId(), on: true }); } if (gone) return;
     msg.textContent = items.length ? '' : 'No clothes found'; now = items[0] || null; draw();
     go.onclick = async () => {
       if (!store) return; go.disabled = true; msg.textContent = 'Saving'; const keep = items.filter((p) => p.on);
       try {
-        for (const p of keep) if (!p.done) { const [i, t] = [await store.upload(p.blob), await store.upload(p.thumb)]; await store.put('pieces', p.id, { type: p.type, colour: p.colour, brand: '', style: 'Casual', w: p.w, h: p.h, img: i, thumb: t, at: Date.now() }); p.done = true; }
+        for (const p of keep) if (!p.done) { await store.put('pieces', p.id, { ...await packLook(p), brand: '', style: 'Casual', at: Date.now() }); p.done = true; }
         const one = Object.values(Object.fromEntries(keep.map((p) => [SLOT[p.type], p.id]))); if (one.length > 1) await store.put('fits', newId(), { ids: one, at: Date.now() }); // the photo was a fit, so keep it as one
         if (!gone) done();
       } catch (e) { console.error('save', e); msg.textContent = 'Not saved. Try again.'; go.disabled = false; }
@@ -290,7 +308,7 @@ function redraw() { rebuild(); const had = document.activeElement?.id === 'brand
 rebuild(); drawGrid(); drawDock();
 fetch('examples.json').then((r) => r.ok ? r.json() : null).then((x) => {
   if (!x) return;
-  EXAMPLES = x.pieces; for (const [id, b] of Object.entries(x.pictures)) PICTURES[id] = URL.createObjectURL(new Blob([Uint8Array.from(atob(b), (c) => c.charCodeAt(0))], { type: 'image/webp' }));
+  EXAMPLES = x.pieces;
   redraw();
 }).catch(() => {}); // no examples, no problem
 openStore((kind, data) => { saved[kind] = data; if (store) redraw(); }).then((s) => { store = s; redraw(); }).catch((e) => { console.error('store', e); say('Changes will not be saved here'); });
