@@ -1,0 +1,63 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<style>html,body{margin:0;background:transparent}</style></head><body><script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+// Same material, lights and camera as the "Glossy recipe tiles" guide, so the pictures match the habit tiles.
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z), S = 1024, PI = Math.PI;
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setSize(S, S); renderer.setPixelRatio(1);
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 0.95;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap; renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const envTex = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const M = (c, o = {}) => new THREE.MeshPhysicalMaterial({ color: new THREE.Color(c), roughness: 0.22, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06, side: THREE.DoubleSide, ...o });
+const C = { red: '#ff4d6d', blue: '#3d7bff', yellow: '#ffc233', green: '#34c77b', orange: '#ff8a3d', purple: '#8b6cff', pink: '#ff7ab6', teal: '#22c3c3', white: '#f7f7fb', cream: '#fffaf0', brown: '#a0623a', dark: '#3a3a4a', sky: '#2fa8ff', gold: '#ffb800', grey: '#c9ccd6' };
+const mesh = (g, c, o) => { const m = new THREE.Mesh(g, M(c, o)); m.castShadow = m.receiveShadow = true; return m; };
+const at = (m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s) => { m.position.set(x, y, z); m.rotation.set(rx, ry, rz); if (s) Array.isArray(s) ? m.scale.set(...s) : m.scale.setScalar(s); return m; };
+const box = (w, h, d, r = 0.08) => new RoundedBoxGeometry(w, h, d, 6, Math.min(r, w / 2.01, h / 2.01, d / 2.01));
+const cyl = (a, b, h) => new THREE.CylinderGeometry(a, b, h, 64), sph = (r) => new THREE.SphereGeometry(r, 64, 48), dome = (r) => new THREE.SphereGeometry(r, 64, 48, 0, PI * 2, 0, PI / 2);
+const tor = (R, r, arc = PI * 2) => new THREE.TorusGeometry(R, r, 32, 96, arc), cap = (r, l) => new THREE.CapsuleGeometry(r, l, 16, 48);
+const tube = (p, r) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), 128, r, 24, false);
+const group = (...c) => { const g = new THREE.Group(); c.forEach((x) => g.add(x)); return g; };
+// a thick soft shape from corner points; each corner is rounded by r
+function soft(pts, depth = 0.34, bevel = 0.17, r = 0.16) {
+  const s = new THREE.Shape(), n = pts.length, P = pts.map(([x, y, q]) => [new THREE.Vector2(x, y), q ?? r]);
+  P.forEach(([p, q], i) => { const a = P[(i + n - 1) % n][0], b = P[(i + 1) % n][0], u = a.clone().sub(p), v = b.clone().sub(p); const k = Math.min(q, u.length() / 2.05, v.length() / 2.05); u.setLength(k).add(p); v.setLength(k).add(p); i ? s.lineTo(u.x, u.y) : s.moveTo(u.x, u.y); s.quadraticCurveTo(p.x, p.y, v.x, v.y); }); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel * 0.8, bevelSegments: 14, curveSegments: 32 }); g.translate(0, 0, -depth / 2); return g;
+}
+const mir = (p) => [...p, ...p.slice().reverse().map(([x, y, q]) => [-x, y, q])];
+const TEE = mir([[0.34, 2.42, 0.3], [0.62, 2.5], [1.5, 1.98], [1.2, 1.38], [0.86, 1.6, 0.1], [0.86, 0.12]]);
+const LONG = mir([[0.34, 2.5, 0.3], [0.64, 2.56], [1.16, 2.16, 0.4], [1.62, 0.62], [1.16, 0.46], [0.84, 1.5, 0.1], [0.84, 0.12]]);
+const neck = (c, y = 2.5, z = 0.2) => mesh(tube([V(-0.46, y + 0.06, -0.05), V(-0.36, y - 0.1, z), V(0, y - 0.34, z + 0.14), V(0.36, y - 0.1, z), V(0.46, y + 0.06, -0.05)], 0.11), c);
+const legs = (h, w, gap = 0.12) => mir([[0.74, h], [w, 0.12], [gap, 0.12, 0.1], [0.0, h * 0.6, 0.1]]).filter((p, i, a) => i < a.length / 2 || p[0] !== 0 || i !== a.length / 2);
+const F = 0.35; // front face
+const MODELS = {
+  tee: () => group(mesh(soft(TEE), C.sky), neck(C.white, 2.52, 0.24)),
+  shirt: () => { const g = group(mesh(soft(LONG), C.white), at(mesh(box(0.2, 2.1, 0.08, 0.04), '#dfe3f0'), 0, 1.2, F)); for (const y of [0.5, 0.95, 1.4, 1.85]) g.add(at(mesh(sph(0.08), C.blue), 0, y, F + 0.05, 0, 0, 0, [1, 1, 0.6])); for (const k of [-1, 1]) g.add(at(mesh(soft([[0, 0], [0.52, 0.22], [0.44, 0.5], [0.06, 0.44]].map(([x, y]) => [x * k, y]), 0.08, 0.06, 0.06), C.sky), 0, 2.12, F - 0.02, -0.1), at(mesh(box(0.56, 0.24, 0.72, 0.1), C.sky), k * 1.4, 0.56, 0, 0, 0, k * 0.29)); return g; },
+  knit: () => { const g = group(mesh(soft(LONG, 0.42, 0.2), C.orange), at(mesh(box(1.94, 0.3, 0.86, 0.14), C.red), 0, 0.12, 0), neck(C.red, 2.62, 0.3)); for (const k of [-1, 1]) g.add(at(mesh(box(0.62, 0.3, 0.84, 0.14), C.red), k * 1.4, 0.52, 0, 0, 0, k * 0.29)); for (const y of [1.15, 1.5]) g.add(at(mesh(box(1.72, 0.17, 0.1, 0.05), C.cream), 0, y, 0.4)); return g; },
+  jacket: () => { const g = group(mesh(soft(LONG, 0.4, 0.2), C.green), at(mesh(box(0.1, 2.05, 0.1, 0.05), C.gold, { metalness: 0.5 }), 0, 1.2, 0.41)); for (const k of [-1, 1]) g.add(at(mesh(soft([[0, 0], [0.62, 0.3], [0.5, 0.66], [0.08, 0.56]].map(([x, y]) => [x * k, y]), 0.1, 0.08, 0.08), '#1fa565'), 0, 2.08, 0.38, -0.1), at(mesh(box(0.5, 0.46, 0.12, 0.06), '#1fa565'), k * 0.48, 0.66, 0.4), at(mesh(box(0.62, 0.26, 0.82, 0.12), '#1fa565'), k * 1.4, 0.54, 0, 0, 0, k * 0.29)); g.add(at(mesh(box(0.5, 0.4, 0.12, 0.06), '#1fa565'), 0.48, 1.62, 0.4)); return g; },
+  trousers: () => group(mesh(soft(mirLegs(2.7, 0.92)), C.brown), at(mesh(box(1.66, 0.26, 0.76, 0.12), '#7d4a2a'), 0, 2.72, 0), at(mesh(box(0.3, 0.26, 0.1, 0.05), C.gold, { metalness: 0.6 }), 0, 2.72, 0.4)),
+  jeans: () => { const g = group(mesh(soft(mirLegs(2.7, 1.0)), C.blue), at(mesh(box(1.66, 0.26, 0.76, 0.12), '#2a5fd6'), 0, 2.72, 0), at(mesh(sph(0.1), C.gold), 0, 2.72, 0.42)); for (const k of [-1, 1]) g.add(at(mesh(tube([V(0.12, 0.28), V(0.2, 0), V(0.62, -0.12)].map((p) => V(p.x * k, p.y)), 0.04), C.gold), k * 0.14, 2.32, F), at(mesh(box(0.78, 0.24, 0.8, 0.1), C.sky), k * 0.6, 0.12, 0)); return g; },
+  shorts: () => { const g = group(mesh(soft(mirLegs(1.7, 1.12, 0.14), 0.44, 0.2), C.purple), at(mesh(box(1.74, 0.28, 0.9, 0.13), C.white), 0, 1.74, 0)); for (const k of [-1, 1]) g.add(at(mesh(cap(0.05, 0.4), C.white), k * 0.12, 1.42, 0.43, 0, 0, k * 0.25), at(mesh(box(0.98, 0.18, 0.9, 0.09), C.white), k * 0.66, 0.08, 0)); return g; },
+  shoes: () => { const s = () => { const g = group(mesh(soft([[-1.3, 0.2, 0.2], [1.35, 0.2, 0.3], [1.38, 0.62, 0.35], [0.5, 0.98, 0.4], [0.1, 1.42, 0.2], [-1.12, 1.42, 0.25], [-1.28, 0.8, 0.3]], 0.62, 0.22), C.red), at(mesh(box(3.0, 0.34, 1.12, 0.17), C.white), 0.04, 0.17, 0), at(mesh(box(0.98, 0.14, 0.72, 0.07), C.dark), -0.5, 1.52, 0)); for (const [x, y] of [[0.12, 1.36], [0.36, 1.18], [0.62, 1.04]]) g.add(at(mesh(cap(0.06, 0.55), C.white), x, y + 0.12, 0, PI / 2)); g.add(at(mesh(tube([V(-0.85, 0.72), V(-0.35, 0.56), V(0.45, 0.86)], 0.07), C.white), 0, 0, 0.54)); return g; }; return at(group(s()), 0, 0, 0, 0, -0.15, 0); },
+  bag: () => group(mesh(soft([[-1.05, 0.12], [1.05, 0.12], [1.22, 1.72], [-1.22, 1.72]], 0.6, 0.2, 0.3), C.pink), at(mesh(tor(0.62, 0.1, PI), C.red), 0, 1.75, 0.3), at(mesh(tor(0.62, 0.1, PI), C.red), 0, 1.75, -0.3), at(mesh(soft([[-0.42, 0], [0.42, 0], [0.42, 0.5], [-0.42, 0.5]], 0.08, 0.05, 0.12), C.red), 0, 1.2, 0.5), at(mesh(sph(0.12), C.gold), 0, 1.36, 0.62)),
+  hat: () => { const g = group(at(mesh(dome(1.1), C.yellow), 0, 0.12, 0, 0, 0, 0, [1, 1.02, 1.05]), at(mesh(cyl(1.12, 1.12, 0.14), C.orange), 0, 0.12, 0), at(mesh(sph(0.13), C.orange), 0, 1.26, 0), at(mesh(sph(1), C.orange), 0, 0.12, 1.05, 0.14, 0, 0, [0.98, 0.1, 0.95])); return at(g, 0, 0, 0, 0, 0.1, 0); },
+  socks: () => { const s = (c, d) => group(mesh(soft([[-0.42, 0.95, 0.4], [-0.42, 2.3], [0.42, 2.3], [0.42, 1.05, 0.2], [1.2, 0.72, 0.35], [1.2, 0.12, 0.35], [-0.42, 0.12, 0.45]], 0.36, 0.2), c), at(mesh(box(1.16, 0.4, 0.86, 0.17), d), 0, 2.36, 0), at(mesh(box(0.98, 0.16, 0.12, 0.05), d), 0, 1.75, 0.38)); return group(at(s('#22c3c3', C.white), -0.45, 0, -0.55), at(s('#22c3c3', C.white), 0.35, 0, 0.5)); },
+  glasses: () => { const g = group(); for (const k of [-1, 1]) g.add(at(mesh(tor(0.62, 0.13), C.dark), k * 0.8, 0.78, 0, 0, 0, 0, [1.08, 0.95, 1]), at(mesh(sph(0.6), '#5a49c9', { roughness: 0.05 }), k * 0.8, 0.78, 0, 0, 0, 0, [1.06, 0.93, 0.16]), at(mesh(cap(0.09, 1.5), C.dark), k * 1.46, 0.92, -0.85, PI / 2)); g.add(at(mesh(tor(0.2, 0.09, PI), C.dark), 0, 0.84, 0)); return g; },
+};
+function mirLegs(h, w, gap = 0.1) { return [[-0.7, h], [0.7, h], [w, 0.14], [gap, 0.14, 0.12], [0, h * 0.62, 0.05], [-gap, 0.14, 0.12], [-w, 0.14]]; }
+window.MODELS = Object.keys(MODELS);
+window.renderModel = (name) => {
+  const scene = new THREE.Scene(); scene.environment = envTex;
+  const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(3, 7, 4); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 14; key.shadow.blurSamples = 20;
+  Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 20 }); scene.add(key);
+  const fill = new THREE.DirectionalLight(0xdde4ff, 0.6); fill.position.set(-5, 2, 1); scene.add(fill, new THREE.HemisphereLight(0xffffff, 0xd8d2ff, 0.4));
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(3.5, 64), new THREE.ShadowMaterial({ opacity: 0.2 })); ground.rotation.x = -PI / 2; ground.receiveShadow = true; scene.add(ground);
+  const obj = MODELS[name](); scene.add(obj);
+  const bb = new THREE.Box3().setFromObject(obj), c = bb.getCenter(V(0, 0)), z = bb.getSize(V(0, 0)), cam = new THREE.PerspectiveCamera(26, 1, 0.1, 100), d = Math.max(z.x, z.y, z.z) * 3.4 + 2;
+  cam.position.set(c.x + d * 0.36, c.y + d * 0.3, c.z + d * 0.88); cam.lookAt(c); renderer.render(scene, cam);
+};
+window.ready = true;
+</script></body></html>

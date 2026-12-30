@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wardrobe</title>
+<meta name="claude:search" content="A digital wardrobe on a white page. Every garment is a small photo with no background in a dense grid; tap one and it opens big in the middle. Filter by colour, type, outfit or brand with glossy 3D icons, drag clothes together into a fit, save fits and drag them back later. Also called a virtual closet, outfit planner or lookbook.">
+<meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="grid" aria-label="Wardrobe"></main>
+
+<section id="filters" class="float" aria-label="Filters" hidden></section>
+
+<section id="fit" aria-label="Fit" hidden>
+  <!-- The 3D figure goes in #figure. figure.js provides window.Figure; without it the fit is laid flat. -->
+  <div id="stage"><div id="figure"></div><div id="flat"></div></div>
+  <div id="worn"></div>
+  <div id="tools"></div>
+  <div id="fits" aria-label="Saved fits"></div>
+</section>
+
+<nav id="dock" class="float" aria-label="Tools"></nav>
+
+<section id="add" role="dialog" aria-modal="true" aria-label="New clothes" hidden>
+  <div id="found"></div><p id="msg" role="status"></p><div id="fix"></div><div id="addbar" class="float"></div>
+</section>
+
+<p id="toast" role="status" hidden></p>
+<input id="file" type="file" accept="image/*" multiple hidden>
+<script src="data.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
