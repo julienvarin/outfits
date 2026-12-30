@@ -26,5 +26,9 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
+          name: site-${{ github.run_attempt }}
+      - run: sleep 10 # GitHub needs a moment before it lists the upload; without it the next step can fail
       - uses: actions/deploy-pages@v4
         id: deployment
+        with:
+          artifact_name: site-${{ github.run_attempt }}

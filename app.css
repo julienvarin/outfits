@@ -71,7 +71,12 @@ svg.full { fill: currentColor; }
 #dock .mark::after { content: ''; position: absolute; top: 10px; right: 14px; width: 9px; height: 9px; border-radius: 50%; background: var(--sel); }
 #filters { position: fixed; z-index: 5; left: 50%; translate: -50% 0; bottom: calc(90px + var(--safe)); width: min(440px, calc(100vw - 20px)); border-radius: 32px; padding: 12px 0; display: grid; gap: 6px; }
 #filters .row { padding: 0 12px; }
-#filters, #toast { animation: up .35s var(--ease); }
+#more { position: fixed; z-index: 5; left: 50%; translate: -50% 0; bottom: calc(90px + var(--safe)); display: flex; gap: 4px; padding: 6px; border-radius: 28px; }
+#more button { display: flex; align-items: center; gap: 9px; height: 48px; padding: 0 18px; border-radius: 22px; font-weight: 600; transition: transform .4s var(--pop); }
+#more button:active { transform: scale(.94); }
+@media (hover: hover) { #more button:hover { background: var(--fill); } }
+body.dropping::after { content: ''; position: fixed; inset: 10px; z-index: 40; border-radius: 32px; border: 4px solid #16c26b; background: rgb(22 194 107 / 6%); pointer-events: none; }
+#filters, #more, #toast { animation: up .35s var(--ease); }
 @keyframes up { from { opacity: 0; transform: translateY(16px); } }
 
 /* fit */
@@ -105,7 +110,7 @@ body.dragging #stage.over { background: var(--line); transform: scale(1.02); }
   #fit { left: auto; top: 0; height: auto; width: 400px; border-radius: 32px 0 0 32px; animation-name: side; }
   @keyframes side { from { transform: translateX(100%); } }
   body.fitting { --panel: 0px; } body.fitting #grid { margin-right: 400px; }
-  body.fitting #dock, body.fitting #filters { left: calc(50% - 200px); }
+  body.fitting #dock, body.fitting #filters, body.fitting #more { left: calc(50% - 200px); }
   #fit { padding-bottom: 20px; }
 }
 

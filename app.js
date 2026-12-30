@@ -3,7 +3,7 @@ const PATHS = {
   sliders: 'M4 8h9M19 8h1M4 16h1M11 16h9M16 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM8 13.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z',
   person: 'M12 3.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM5.5 21v-2.5a6.5 6.5 0 0 1 13 0V21', plus: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6L6 18', tick: 'M5.5 12.5l4 4 9-9.5',
   heart: 'M12 20C5 15 3 11.5 3 8.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 9 1.5C21 11.5 19 15 12 20Z', shuffle: 'M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3',
-  dots: 'M5.5 12h.01M12 12h.01M18.5 12h.01', box: 'M4 9h16v11H4zM3 4h18v5H3zM10 13h4', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  dots: 'M5.5 12h.01M12 12h.01M18.5 12h.01', box: 'M4 9h16v11H4zM3 4h18v5H3zM10 13h4', photo: 'M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 9h.01', paste: 'M8 5H5.5v15.5h13V5H16M9 3.5h6v3.5H9zM9 12h6M9 16h4', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
 };
 const icon = (name, full) => `<svg aria-hidden="true" viewBox="0 0 24 24"${full ? ' class="full"' : ''}><path d="${PATHS[name]}"/></svg>`;
 const HEX = { white: '#ffffff', beige: '#d8c49c', yellow: '#eccb3a', brown: '#8a5a38', burgundy: '#5e2230', red: '#c2322f', pink: '#de7fa4', purple: '#6a5396', navy: '#28345a', blue: '#3a6db0', sky: '#a4cbe8', green: '#2f8257', olive: '#77744a', grey: '#9a9b9e', black: '#1c1c1e' };
@@ -219,15 +219,15 @@ function endDrag() { drag.ghost.remove(); drag.t.classList.remove('lifted'); doc
 document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-piece], [data-fit]');
   if (Date.now() - quiet < 350) { if (t) { e.preventDefault(); e.stopPropagation(); } return; }
-  if (!t) { if (!$('filters').hidden && !e.target.closest('#filters, #dock') && e.target.isConnected) { $('filters').hidden = true; drawDock(); } return; }
+  if (!t) { if (!($('filters').hidden && $('more').hidden) && !e.target.closest('#filters, #more, #dock') && e.target.isConnected) { $('filters').hidden = $('more').hidden = true; drawDock(); } return; }
   if (t.dataset.fit) return putOn(FITS.find((f) => f.id === t.dataset.fit).ids, true);
-  $('filters').hidden = true; drawDock();
+  $('filters').hidden = $('more').hidden = true; drawDock();
   if (t.classList.contains('big') || t.dataset.piece === S.open) return fold();
   S.editing = false; unfold(t.dataset.piece);
 }, true);
 addEventListener('keydown', (e) => {
   if (e.target.matches('input')) return;
-  if (e.key === 'Escape') { if (drag) endDrag(); else if (!$('add').hidden) $('addbar').firstChild?.click(); else if (S.open) { const c = cellOf(S.open); fold(); c?.focus({ preventScroll: true }); } else if (!$('filters').hidden) { $('filters').hidden = true; drawDock(); } else showFit(false); }
+  if (e.key === 'Escape') { if (drag) endDrag(); else if (!$('add').hidden) $('addbar').firstChild?.click(); else if (S.open) { const c = cellOf(S.open); fold(); c?.focus({ preventScroll: true }); } else if (!($('filters').hidden && $('more').hidden)) { $('filters').hidden = $('more').hidden = true; drawDock(); } else showFit(false); }
   const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
   if (step && S.open && $('add').hidden) { const n = shown[shown.findIndex((p) => p.id === S.open) + step]; if (n) { e.preventDefault(); S.editing = false; unfold(n.id); } }
 });
@@ -235,12 +235,14 @@ addEventListener('keydown', (e) => {
 /* ---------- dock ---------- */
 function drawDock() {
   const some = Object.keys(S.filter).length > 0, d = $('dock');
+  if (!$('filters').hidden) $('more').hidden = true;
   if (!d.children.length) d.append(
     el('button', { label: 'Filter', html: icon('sliders'), onclick: () => { const h = $('filters').hidden; $('filters').hidden = !h; if (h) { if (innerWidth < 900) showFit(false); drawFilters(); } drawDock(); } }),
     el('button', { label: 'Fit', html: icon('person'), onclick: () => showFit($('fit').hidden) }),
-    el('button', { label: 'Add photos', html: icon('plus'), onclick: () => $('file').click() }));
+    el('button', { label: 'Add photos', html: icon('plus'), onclick: () => { const h = $('more').hidden; $('filters').hidden = true; $('more').hidden = !h; drawDock(); } }));
   d.children[0].setAttribute('aria-expanded', String(!$('filters').hidden)); d.children[0].classList.toggle('mark', some);
   d.children[1].setAttribute('aria-expanded', String(!$('fit').hidden)); d.children[1].classList.toggle('mark', S.fit.length > 0);
+  d.children[2].setAttribute('aria-expanded', String(!$('more').hidden));
 }
 
 /* ---------- new photos: cut.js finds the clothes on this device, nothing is sent anywhere until saved ---------- */
@@ -274,19 +276,51 @@ async function packLook({ type, form, colour, color, stripes, print, cloth }) {
   return d;
 }
 const unpackLook = (d) => ({ ...d, stripes: d.stripes && JSON.parse(d.stripes), print: d.print && { ...d.print, img: store.url(d.print.img) }, cloth: d.cloth && { ...d.cloth, img: store.url(d.cloth.img) } });
-$('file').onchange = (e) => { const idle = $('add').hidden; queue.push(...e.target.files); e.target.value = ''; if (idle) nextPhoto(); };
+// photos chosen, dropped or pasted, and web links to a picture, all go through the same steps
+function take(list) { if (!list.length) return; const idle = $('add').hidden; queue.push(...list); $('more').hidden = true; drawDock(); if (idle) nextPhoto(); }
+$('file').onchange = (e) => { const l = [...e.target.files]; e.target.value = ''; take(l); };
+const LINK = /^(https?:\/\/\S+|data:image\/\S+)$/i;
+// what a drop or a paste holds: the picture itself if there is one, else the address of the picture that was dragged or copied
+function pictures(files, html, text) {
+  const pics = [...files].filter((f) => f.type.startsWith('image/')); if (pics.length) return pics;
+  const src = html && new DOMParser().parseFromString(html, 'text/html').querySelector('img[src]')?.getAttribute('src');
+  return [src, ...(text || '').split(/\s+/)].filter((u) => u && LINK.test(u)).slice(0, 1);
+}
+const held = (d) => pictures(d.files, d.getData('text/html'), d.getData('text/uri-list') || d.getData('text/plain'));
+async function pasteNow() {
+  try {
+    const files = []; let html = '', text = '';
+    for (const it of await navigator.clipboard.read()) for (const t of it.types) { if (t.startsWith('image/')) files.push(await it.getType(t)); else if (t === 'text/html') html = await (await it.getType(t)).text(); else if (t === 'text/plain' || t === 'text/uri-list') text = await (await it.getType(t)).text(); }
+    const l = pictures(files.slice(0, 1), html, text); l.length ? take(l) : say('Copy a picture first');
+  } catch (e) { console.warn('paste', e); say(matchMedia('(hover: hover)').matches ? 'Press Ctrl or ⌘ and V' : 'Paste is not allowed here'); }
+}
+addEventListener('paste', (e) => { if (e.target.matches?.('input')) return; const l = held(e.clipboardData); if (l.length) { e.preventDefault(); take(l); } });
+let dropping; const outside = (e) => !drag && [...e.dataTransfer.types].some((t) => ['Files', 'text/uri-list', 'text/html'].includes(t));
+addEventListener('dragover', (e) => { if (!outside(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; document.body.classList.add('dropping'); clearTimeout(dropping); dropping = setTimeout(() => document.body.classList.remove('dropping'), 250); });
+addEventListener('drop', (e) => { if (!outside(e)) return; e.preventDefault(); document.body.classList.remove('dropping'); const l = held(e.dataTransfer); l.length ? take(l) : say('Drop a picture'); });
+class Say extends Error {}
+// most sites do not let another page read their pictures, so a store with a server fetches them instead
+async function fromLink(u) {
+  let b = null; try { const r = await fetch(u, { referrerPolicy: 'no-referrer' }); if (r.ok) b = await r.blob(); } catch {}
+  if (!b?.type.startsWith('image/') && store?.fetchPicture) b = await store.fetchPicture(u).catch((e) => { console.error('link', e); return null; });
+  if (!b?.type.startsWith('image/')) throw new Say('This site keeps its pictures to itself. Copy the picture, not the link.');
+  return b;
+}
+$('more').append(...[['photo', 'Photos', () => $('file').click()], ['paste', 'Paste', pasteNow]].map(([i, t, onclick]) => el('button', { onclick, html: icon(i) + t })));
 async function nextPhoto() {
-  const file = queue.shift(); if (!file) { $('add').hidden = true; return; }
-  const box = $('found'), msg = $('msg'), url = URL.createObjectURL(file); let gone = false, items = [], now = null;
+  let file = queue.shift(); if (!file) { $('add').hidden = true; return; }
+  const box = $('found'), msg = $('msg'); let url = '', gone = false, items = [], now = null;
   const done = () => { gone = true; URL.revokeObjectURL(url); nextPhoto(); };
   const go = el('button', { className: 'go', label: 'Add to wardrobe', html: icon('tick'), disabled: true });
   $('addbar').replaceChildren(el('button', { label: 'Skip photo', html: icon('x'), onclick: done }), go);
-  $('add').hidden = false; $('fix').replaceChildren(); msg.textContent = ''; box.replaceChildren(el('img', { className: 'photo', src: url, alt: '' })); $('addbar').firstChild.focus({ preventScroll: true });
+  $('add').hidden = false; $('fix').replaceChildren(); msg.textContent = ''; box.replaceChildren(); $('addbar').firstChild.focus({ preventScroll: true });
   const draw = () => {
     box.replaceChildren(...items.map((p) => el('button', { className: (p.on ? 'kept' : '') + (p === now ? ' now' : ''), label: cap(p.type), 'aria-pressed': String(p.on), onclick: () => { if (now === p || !p.on) p.on = !p.on; now = p; draw(); } }, Paint.pic(p, 400), el('span', { className: 'tick', html: icon('tick') }), el('img', { className: 'type', src: `icons/${p.type}.webp`, alt: '' }))));
     keepRows($('fix'), () => $('fix').replaceChildren(...(now?.on ? [typeRow(now.type, async (t) => { const p = now; p.type = t; p.form = SHAPES[t][0]; draw(); const l = await readLook(p.blob, p.form); if (!gone && p.type === t) { Object.assign(p, { stripes: null, print: null, cloth: null }, l); draw(); } }), shapeRow(now, (f) => { now.form = f; draw(); }) || '', dotRow(now.colour, (c) => { Object.assign(now, { colour: c, color: HEX[c], stripes: null, print: null, cloth: null }); draw(); /* a colour picked by hand means plain */ })] : []))); go.disabled = !items.some((p) => p.on);
   };
   try {
+    if (typeof file === 'string') { msg.textContent = 'Getting the picture'; file = await fromLink(file); if (gone) return; msg.textContent = ''; }
+    url = URL.createObjectURL(file); box.replaceChildren(el('img', { className: 'photo', src: url, alt: '' }));
     const found = await cutOut(await createImageBitmap(file, { imageOrientation: 'from-image' }), (t) => { if (!gone) msg.textContent = t; }); if (gone) return;
     for (const p of found) { const form = SHAPES[p.type][0]; items.push({ type: p.type, form, blob: p.blob, ...await readLook(p.blob, form), id: newId(), on: true }); } if (gone) return;
     msg.textContent = items.length ? '' : 'No clothes found'; now = items[0] || null; draw();
@@ -298,7 +332,7 @@ async function nextPhoto() {
         if (!gone) done();
       } catch (e) { console.error('save', e); msg.textContent = 'Not saved. Try again.'; go.disabled = false; }
     };
-  } catch (e) { console.error('photo', e); if (!gone) { msg.textContent = 'This photo did not work'; box.replaceChildren(); } }
+  } catch (e) { console.error('photo', e); if (!gone) { msg.textContent = e instanceof Say ? e.message : 'This photo did not work'; box.replaceChildren(); } }
 }
 
 /* ---------- start ---------- */
