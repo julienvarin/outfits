@@ -72,10 +72,11 @@ svg.full { fill: currentColor; }
 @keyframes up { from { opacity: 0; transform: translateY(16px); } }
 
 /* fit */
-#fit { position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; height: 58dvh; background: #fff; border-radius: 34px 34px 0 0; box-shadow: 0 -10px 50px rgb(0 0 0 / 9%), 0 0 0 .5px rgb(0 0 0 / 8%); padding-bottom: calc(80px + var(--safe)); display: grid; grid-template-rows: minmax(0, 1fr) auto; animation: rise .45s var(--ease); }
+#fit { position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; height: 62dvh; background: #fff; border-radius: 34px 34px 0 0; box-shadow: 0 -10px 50px rgb(0 0 0 / 9%), 0 0 0 .5px rgb(0 0 0 / 8%); padding-bottom: calc(8px + var(--safe)); display: grid; grid-template-rows: minmax(0, 1fr) auto; animation: rise .45s var(--ease); }
 @keyframes rise { from { transform: translateY(100%); } }
-body.fitting { --panel: 50dvh; }
-#stage { position: relative; min-height: 0; margin: 10px 64px 0; border-radius: 28px; transition: background .25s, transform .4s var(--pop); }
+body.fitting { --panel: 54dvh; }
+@media (max-width: 899px) { body.fitting #dock { display: none; } } /* the figure gets the room */
+#stage { position: relative; min-height: 0; margin: 8px 56px 0; border-radius: 28px; transition: background .25s, transform .4s var(--pop); }
 #figure, #flat { position: absolute; inset: 0; }
 #flat { pointer-events: none; }
 #flat img { position: absolute; transition: left .45s var(--ease), top .45s var(--ease), width .45s var(--ease); animation: drop .45s var(--pop); }
@@ -84,7 +85,7 @@ body.fitting { --panel: 50dvh; }
 #flat .hint img { position: static; width: 96px; height: 96px; filter: grayscale(1); animation: none; }
 body.dragging #stage { background: var(--fill); }
 body.dragging #stage.over { background: var(--line); transform: scale(1.02); }
-#worn { position: absolute; left: 10px; top: 14px; display: grid; gap: 2px; max-height: calc(100% - 190px); overflow-y: auto; scrollbar-width: none; }
+#worn { position: absolute; left: 10px; top: 14px; display: grid; gap: 2px; max-height: calc(100% - 110px); overflow-y: auto; scrollbar-width: none; }
 #worn button { position: relative; width: 44px; height: 44px; padding: 4px; }
 #worn img { width: 100%; height: 100%; object-fit: contain; }
 #worn button::after { content: '×'; position: absolute; right: 0; top: 0; width: 16px; height: 16px; border-radius: 50%; background: var(--line); font-size: 12px; line-height: 15px; font-weight: 700; }

@@ -10,8 +10,6 @@ const HEX = { white: '#ffffff', beige: '#d8c49c', yellow: '#eccb3a', brown: '#8a
 // clothing type -> the slot it takes on the body; one piece per slot
 const SLOT = { tee: 'top', shirt: 'top', knit: 'top', jacket: 'outer', trousers: 'bottom', jeans: 'bottom', shorts: 'bottom', shoes: 'shoes', socks: 'socks', hat: 'hat', glasses: 'glasses', bag: 'bag' };
 const TYPES = Object.keys(SLOT), STYLES = ['Casual', 'Sport', 'Formal'];
-// clothing type -> the word figure.js uses
-const FIGURE_TYPE = { knit: 'long', jeans: 'trousers', bag: 'tote' };
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); if (tag === 'button') e.type = 'button'; for (const [k, v] of Object.entries(props)) k === 'html' ? e.innerHTML = v : k === 'label' ? e.setAttribute('aria-label', v) : k in e ? e[k] = v : e.setAttribute(k, v); e.append(...kids.filter(Boolean)); return e; };
 const img = (src) => el('img', { src, alt: '', draggable: false });
@@ -70,7 +68,7 @@ function unfold(id, still) {
   if (still) return band.classList.add('in');
   const start = cell.getBoundingClientRect();
   band.getBoundingClientRect(); band.classList.add('in');
-  const room = innerHeight - (document.body.classList.contains('fitting') && innerWidth < 900 ? innerHeight * 0.58 : 90), full = band.firstChild.scrollHeight;
+  const room = innerHeight - (document.body.classList.contains('fitting') && innerWidth < 900 ? innerHeight * 0.62 : 90), full = band.firstChild.scrollHeight;
   const y = scrollY + band.getBoundingClientRect().top - Math.max(8, (room - full) / 2), slow = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (slow) {
     const pic = big.firstChild, r = pic.getBoundingClientRect(), k = Math.min(start.width * 0.86 * Math.max(1, p.h * r.width / (p.w * r.height)) / r.width, 1);
@@ -129,11 +127,17 @@ function layFlat(ps, W, H, most = 0.8) {
 }
 function flatPics(ps, W, H, thumb, most) { return layFlat(ps, W, H, most).map((e) => { const i = img(thumb ? e.p.thumb : e.p.src); i.dataset.id = e.p.id; i.style.cssText = `left:${e.x}px;top:${e.y}px;width:${e.w}px`; return i; }); }
 
-let figure = null;
+let figure = null, figureScript = null;
+// figure.js is large, so it loads the first time the fit opens; until then, or without it, the fit is laid flat
+function loadFigure() {
+  if (figureScript) return;
+  figureScript = el('script', { src: 'figure.js', onload: drawFit, onerror: () => {} }); document.head.append(figureScript);
+}
 function showFigure() {
+  loadFigure();
   if (!figure && window.Figure) { try { figure = Figure.create($('figure')); } catch (e) { console.error('figure', e); window.Figure = null; } }
   // real pieces are known to the figure by id; anything else is described
-  if (figure) figure.wear(fitting().map((p) => p.mine && !p.added ? p.id : { id: p.id, type: FIGURE_TYPE[p.type] || p.type, color: HEX[p.colour], img: new URL(p.src, location.href).href }));
+  if (figure) Promise.resolve(figure.wear(fitting().map((p) => p.mine && !p.added ? p.id : { id: p.id, type: p.type, color: HEX[p.colour], img: new URL(p.src, location.href).href }))).catch((e) => console.error('figure', e));
   return !!figure;
 }
 function drawFit() {
@@ -154,6 +158,7 @@ function drawFit() {
   $('fits').scrollLeft = at;
 }
 function putOn(ids, whole) {
+  figure?.turnTo?.(0); // face the front to show what is new
   if (whole) S.fit = [...ids];
   else for (const id of ids) { const cat = byId.get(id).cat; S.fit = [...worn().filter((i) => byId.get(i).cat !== cat), id]; }
   S.fit.sort((a, b) => ['hat', 'glasses', 'outer', 'top', 'bottom', 'socks', 'shoes', 'bag'].indexOf(byId.get(a).cat) - ['hat', 'glasses', 'outer', 'top', 'bottom', 'socks', 'shoes', 'bag'].indexOf(byId.get(b).cat));

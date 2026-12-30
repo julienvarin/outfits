@@ -9,5 +9,5 @@ Run it: `python3 -m http.server 8000`, then open http://localhost:8000.
 - `cut.js`: finds the clothes in a photo and removes the background, on the device. Uses the model in `model/` (SegFormer B2 clothes, run with ONNX Runtime Web).
 - `data.js`: clothes that ship with the page. Empty, because this repository is public.
 - `icons/`: the glossy clothing types, rendered from `tools/icons/models.html`.
-- `figure.js` (not here yet): the 3D figure. Load it before `app.js` in `index.html`; the page then calls `Figure.create(element)` and then `wear(pieces)`; without it the fit is laid flat.
+- `figure.js` (kept out of this public repository, it is a likeness): the 3D figure. The page loads it when the fit first opens and calls `Figure.create(element)`, then `wear(pieces)`. Without it the fit is laid flat.
 - The look follows `docs/DESIGN.md` in the habits repository.
