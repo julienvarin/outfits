@@ -33,7 +33,7 @@ const Paint = (() => {
         }
       }
     }
-    if (print) { const q = { x: 0.32, y: 0.24, w: 0.36, ...p.print }; g.drawImage(print, q.x * W, q.y * H, q.w * W, q.w * W * print.height / print.width); }
+    if (print) { const q = { x: 0.32, y: p.form === 'tank' ? 0.36 : 0.24, w: 0.36, ...p.print }; g.drawImage(print, q.x * W, q.y * H, q.w * W, q.w * W * print.height / print.width); }
     for (const [c, pts] of F.trim || []) { g.fillStyle = c; g.beginPath(); for (const [x, y] of pts) g.lineTo(x * W, y * H); g.fill(); }
     const D = g.getImageData(0, 0, W, H), d = D.data;
     for (let i = 0; i < d.length; i += 4) {

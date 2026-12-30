@@ -11,7 +11,7 @@ const HEX = { white: '#ffffff', beige: '#d8c49c', yellow: '#eccb3a', brown: '#8a
 const SLOT = { tee: 'top', shirt: 'top', knit: 'top', jacket: 'outer', trousers: 'bottom', jeans: 'bottom', shorts: 'bottom', shoes: 'shoes', socks: 'socks', hat: 'hat', glasses: 'glasses', bag: 'bag' };
 // clothing type -> its forms, the first one is the usual one. Jeans share the trousers' shapes.
 const SHAPES = Object.keys(SLOT).reduce((m, t) => ({ ...m, [t]: Object.keys(FORMS).filter((f) => FORMS[f].type === (t === 'jeans' ? 'trousers' : t) && !(t === 'jeans' && ['cargo', 'leggings'].includes(f))) }), {});
-const FORM_NAMES = { tee: 'T-shirt', 'tee-boxy': 'Boxy t-shirt', long: 'Long sleeve', sweat: 'Sweatshirt', 'knit-polo': 'Knit polo', chore: 'Long jacket', rain: 'Rain jacket', trousers: 'Normal', 'trousers-slim': 'Slim', 'trousers-baggy': 'Baggy', shorts: 'Short', 'shorts-long': 'Long', bag: 'Handbag' };
+const FORM_NAMES = { tee: 'T-shirt', 'tee-boxy': 'Boxy t-shirt', tank: 'Tank top', long: 'Long sleeve', sweat: 'Sweatshirt', 'knit-polo': 'Knit polo', chore: 'Long jacket', rain: 'Rain jacket', trousers: 'Normal', 'trousers-slim': 'Slim', 'trousers-baggy': 'Baggy', shorts: 'Short', 'shorts-long': 'Long', bag: 'Handbag' };
 const formName = (f) => FORM_NAMES[f] || cap(f);
 const TYPES = Object.keys(SLOT), STYLES = ['Casual', 'Sport', 'Formal'];
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -19,14 +19,16 @@ const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag)
 const img = (src) => el('img', { src, alt: '', draggable: false });
 
 /* ---------- state ---------- */
-const saved = { pieces: {}, edits: {}, fits: {} };
+const saved = { pieces: {}, edits: {}, fits: {}, me: {} };
+// the clothes in data.js are Julien's: they show to visitors and in Julien's own account, not in anyone else's
+const seeded = () => !Account.session || !!saved.me.me?.seed;
 const S = { filter: {}, open: null, editing: false, fit: [] };
 let store = null, P = [], byId = new Map(), FITS = [];
 try { const s = JSON.parse(localStorage.wardrobe || '{}'); S.filter = s.filter || {}; delete S.filter.mine; S.fit = s.fit || []; } catch {}
 const remember = () => { try { localStorage.wardrobe = JSON.stringify({ filter: S.filter, fit: S.fit }); } catch {} };
 
 function rebuild() {
-  const seed = SEED.map(([id, type, form, colour, brand, style, color, look]) => ({ id, type, form, colour, brand, style, color, ...look }));
+  const seed = (seeded() ? SEED : []).map(([id, type, form, colour, brand, style, color, look]) => ({ id, type, form, colour, brand, style, color, ...look }));
   const added = (store ? Object.entries(saved.pieces) : []).sort((a, b) => b[1].at - a[1].at).map(([id, d]) => ({ ...unpackLook(d), id, added: true }));
   P = [...added, ...seed].map((p) => ({ ...p, ...saved.edits[p.id] })).filter((p) => SLOT[p.type]).map((p) => {
     const form = SHAPES[p.type].includes(p.form) ? p.form : SHAPES[p.type][0], colour = HEX[p.colour] ? p.colour : 'grey';
@@ -34,7 +36,7 @@ function rebuild() {
   });
   byId = new Map(P.map((p) => [p.id, p]));
   const own = Object.entries(saved.fits).filter(([, f]) => Array.isArray(f.ids)).sort((a, b) => b[1].at - a[1].at).map(([id, f]) => ({ id, ids: f.ids }));
-  FITS = [...own, ...SEED_FITS.map((ids, i) => ({ id: 'photo' + i, ids })).filter((f) => !saved.fits[f.id]?.gone)].map((f) => ({ ...f, ids: f.ids.filter((i) => byId.has(i)) })).filter((f) => f.ids.length);
+  FITS = [...own, ...(seeded() ? SEED_FITS : []).map((ids, i) => ({ id: 'photo' + i, ids })).filter((f) => !saved.fits[f.id]?.gone)].map((f) => ({ ...f, ids: f.ids.filter((i) => byId.has(i)) })).filter((f) => f.ids.length);
 }
 const fitting = () => S.fit.map((i) => byId.get(i)).filter(Boolean);
 const worn = () => fitting().map((p) => p.id);
@@ -52,7 +54,7 @@ function drawGrid() {
   const g = $('grid'); g.style.setProperty('--cols', cols);
   if (S.open && !shown.some((p) => p.id === S.open)) S.open = null;
   g.replaceChildren(...shown.map((p) => { const b = el('button', { className: 'cell', label: p.name }, Paint.pic(p, cols <= 5 ? 400 : 200)); b.dataset.piece = p.id; return b; }));
-  if (!n) g.append(el('div', { className: 'none', html: icon('box') }));
+  if (!n) g.append(P.length || !store ? el('div', { className: 'none', html: icon('box') }) : el('button', { className: 'none', onclick: () => $('file').click() }, img('icons/tee.webp'), 'Add your first photo'));
   if (S.open) unfold(S.open, true);
 }
 const cellOf = (id) => $('grid').querySelector(`.cell[data-piece="${CSS.escape(id)}"]`);
@@ -134,16 +136,17 @@ function layFlat(ps, W, H, most = 0.8) {
 }
 function flatPics(ps, W, H, thumb, most) { return layFlat(ps, W, H, most).map((e) => { const i = Paint.pic(e.p, thumb ? 200 : 400); i.dataset.id = e.p.id; i.style.cssText = `left:${e.x}px;top:${e.y}px;width:${e.w}px`; return i; }); }
 
-let figure = null, figureScript = null;
+let dressed = '', figure = null, figureScript = null;
 // figure.js is large, so it loads the first time the fit opens; until then, or without it, the fit is laid flat
 function loadFigure() {
   return figureScript ||= new Promise((ok) => document.head.append(el('script', { src: 'figure.js', onload: () => { drawFit(); ok(); }, onerror: ok })));
 }
 function showFigure() {
   loadFigure();
-  if (!figure && window.Figure) { try { figure = Figure.create($('figure')); } catch (e) { console.error('figure', e); window.Figure = null; } }
+  if (!figure && window.Figure) { try { figure = Figure.create($('figure'), { person: who() }); dressed = JSON.stringify(who()); } catch (e) { console.error('figure', e); window.Figure = null; } }
+  if (figure && dressed !== JSON.stringify(who())) { dressed = JSON.stringify(who()); figure.setPerson(who()); }
   // the figure has the same forms and takes the same look
-  if (figure) Promise.resolve(figure.wear(fitting().map((p) => ({ id: p.id, form: p.form === 'leggings' && !Figure.FORMS?.leggings ? 'trousers-slim' : p.form, color: p.color, stripes: p.stripes, print: p.print, cloth: p.cloth })))).catch((e) => console.error('figure', e));
+  if (figure) Promise.resolve(figure.wear(fitting().map((p) => ({ id: p.id, form: p.form, color: p.color, stripes: p.stripes, print: p.print, cloth: p.cloth })))).catch((e) => console.error('figure', e));
   return !!figure;
 }
 function drawFit() {
@@ -158,10 +161,10 @@ function drawFit() {
   }
   $('worn').replaceChildren(...ps.map((p) => el('button', { label: 'Take off ' + p.name, onclick: () => takeOff(p.id) }, Paint.pic(p))));
   const mine = FITS.find((f) => sameFit(f.ids));
-  $('tools').replaceChildren(el('button', { label: 'Close fit', html: icon('x'), onclick: () => showFit(false) }), el('button', { className: mine ? 'on' : '', label: mine ? 'Remove from saved fits' : 'Save fit', html: icon('heart', mine), disabled: !ps.length, onclick: () => like(mine) }), el('button', { label: 'Shuffle', html: icon('shuffle'), onclick: shuffle }));
+  $('tools').replaceChildren(el('button', { label: 'Close fit', html: icon('x'), onclick: () => { if ($('look').hidden) return showFit(false); $('look').hidden = true; drawFit(); } }), el('button', { className: mine ? 'on' : '', label: mine ? 'Remove from saved fits' : 'Save fit', html: icon('heart', mine), disabled: !ps.length, onclick: () => like(mine) }), el('button', { label: 'Shuffle', html: icon('shuffle'), onclick: shuffle }));
   const at = $('fits').scrollLeft;
   $('fits').replaceChildren(...FITS.map((f, i) => { const b = el('button', { label: 'Saved fit ' + (i + 1), 'aria-pressed': String(f === mine) }); b.dataset.fit = f.id; b.append(...flatPics(f.ids.map((id) => byId.get(id)), 56, 70, true).map((im) => { im.style.left = parseFloat(im.style.left) + 4 + 'px'; im.style.top = parseFloat(im.style.top) + 4 + 'px'; return im; })); return b; }));
-  $('fits').scrollLeft = at;
+  $('fits').scrollLeft = at; $('fits').hidden = !$('look').hidden; drawLook();
 }
 function putOn(ids, whole) {
   figure?.turnTo?.(0); // face the front to show what is new
@@ -172,7 +175,7 @@ function putOn(ids, whole) {
 }
 function takeOff(id) { S.fit = S.fit.filter((i) => i !== id); changedFit(); }
 function changedFit() { remember(); drawFit(); drawDock(); const f = document.querySelector('.facts'); if (f && S.open) f.replaceWith(facts(byId.get(S.open))); }
-function showFit(on) { if ($('fit').hidden !== on) return; $('fit').hidden = !on; document.body.classList.toggle('fitting', on); if (on) $('filters').hidden = true; drawDock(); drawFit(); }
+function showFit(on) { if ($('fit').hidden !== on) return; $('fit').hidden = !on; document.body.classList.toggle('fitting', on); if (on) $('filters').hidden = true; else $('look').hidden = true; drawDock(); drawFit(); }
 async function like(mine) {
   if (!mine) return save(() => store.put('fits', newId(), { ids: worn(), at: Date.now() }));
   const old = saved.fits[mine.id], photo = mine.id.startsWith('photo');
@@ -316,18 +319,22 @@ async function nextPhoto() {
   $('add').hidden = false; $('fix').replaceChildren(); msg.textContent = ''; box.replaceChildren(); $('addbar').firstChild.focus({ preventScroll: true });
   const draw = () => {
     box.replaceChildren(...items.map((p) => el('button', { className: (p.on ? 'kept' : '') + (p === now ? ' now' : ''), label: cap(p.type), 'aria-pressed': String(p.on), onclick: () => { if (now === p || !p.on) p.on = !p.on; now = p; draw(); } }, Paint.pic(p, 400), el('span', { className: 'tick', html: icon('tick') }), el('img', { className: 'type', src: `icons/${p.type}.webp`, alt: '' }))));
-    keepRows($('fix'), () => $('fix').replaceChildren(...(now?.on ? [typeRow(now.type, async (t) => { const p = now; p.type = t; p.form = SHAPES[t][0]; draw(); const l = await readLook(p.blob, p.form); if (!gone && p.type === t) { Object.assign(p, { stripes: null, print: null, cloth: null }, l); draw(); } }), shapeRow(now, (f) => { now.form = f; draw(); }) || '', dotRow(now.colour, (c) => { Object.assign(now, { colour: c, color: HEX[c], stripes: null, print: null, cloth: null }); draw(); /* a colour picked by hand means plain */ })] : []))); go.disabled = !items.some((p) => p.on);
+    keepRows($('fix'), () => $('fix').replaceChildren(...(now?.on ? [typeRow(now.type, async (t) => { const p = now; p.type = t; p.form = SHAPES[t][0]; draw(); if (!p.blob) return; const l = await readLook(p.blob, p.form); if (!gone && p.type === t) { Object.assign(p, { stripes: null, print: null, cloth: null }, l, p.brand !== undefined && { colour: p.colour }); draw(); } }), shapeRow(now, (f) => { now.form = f; draw(); }) || '', dotRow(now.colour, (c) => { Object.assign(now, { colour: c, color: HEX[c], stripes: null, print: null, cloth: null }); draw(); /* a colour picked by hand means plain */ })] : []))); go.disabled = !items.some((p) => p.on);
   };
   try {
     if (typeof file === 'string') { msg.textContent = 'Getting the picture'; file = await fromLink(file); if (gone) return; msg.textContent = ''; }
     url = URL.createObjectURL(file); box.replaceChildren(el('img', { className: 'photo', src: url, alt: '' }));
-    const found = await cutOut(await createImageBitmap(file, { imageOrientation: 'from-image' }), (t) => { if (!gone) msg.textContent = t; }); if (gone) return;
-    for (const p of found) { const form = SHAPES[p.type][0]; items.push({ type: p.type, form, blob: p.blob, ...await readLook(p.blob, form), id: newId(), on: true }); } if (gone) return;
-    msg.textContent = items.length ? '' : 'No clothes found'; now = items[0] || null; draw();
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }), step = (t) => { if (!gone) msg.textContent = t; }; let list = null, why = '';
+    if (store?.read) list = await smartRead(bmp, step).catch((e) => { console.error('read', e); why = e.told ? e.message : ''; return null; }); if (gone) return;
+    if (!list) { // without an account, or when Claude can't be reached: the model on this device alone
+      list = []; for (const p of await cutOut(bmp, step)) { const form = SHAPES[p.type][0]; list.push({ type: p.type, form, blob: p.blob, ...await readLook(p.blob, form) }); }
+    }
+    items = list.map((p) => ({ ...p, id: newId(), on: true })); if (gone) return;
+    msg.textContent = items.length ? why : 'No clothes found'; now = items[0] || null; draw();
     go.onclick = async () => {
       if (!store) return; go.disabled = true; msg.textContent = 'Saving'; const keep = items.filter((p) => p.on);
       try {
-        for (const p of keep) if (!p.done) { await store.put('pieces', p.id, { ...await packLook(p), brand: '', style: 'Casual', at: Date.now() }); p.done = true; }
+        for (const p of keep) if (!p.done) { await store.put('pieces', p.id, { ...await packLook(p), brand: p.brand || '', style: p.style || 'Casual', at: Date.now() }); p.done = true; }
         const one = Object.values(Object.fromEntries(keep.map((p) => [SLOT[p.type], p.id]))); if (one.length > 1) await store.put('fits', newId(), { ids: one, at: Date.now() }); // the photo was a fit, so keep it as one
         if (!gone) done();
       } catch (e) { console.error('save', e); msg.textContent = 'Not saved. Try again.'; go.disabled = false; }
@@ -339,4 +346,4 @@ async function nextPhoto() {
 let resized, width = innerWidth; addEventListener('resize', () => { clearTimeout(resized); resized = setTimeout(() => { if (innerWidth !== width) { width = innerWidth; drawGrid(); } drawFit(); }, 120); });
 function redraw() { rebuild(); const had = document.activeElement?.id === 'brand'; if (!had) drawGrid(); if (!$('filters').hidden) drawFilters(); drawFit(); drawDock(); }
 rebuild(); drawGrid(); drawDock();
-openStore((kind, data) => { saved[kind] = data; if (store) redraw(); }).then((s) => { store = s; redraw(); }).catch((e) => { console.error('store', e); say('Changes will not be saved here'); });
+openStore((kind, data) => { saved[kind] = data; if (store) redraw(); }).then((s) => { store = s; redraw(); }).catch((e) => { console.error('store', e); say(Account.session ? 'No connection. Reload to try again.' : 'Changes will not be saved here'); });

@@ -16,3 +16,7 @@ Run it: `python3 -m http.server 8000`, then open http://localhost:8000.
 - The look follows `docs/DESIGN.md` in the habits repository.
 
 Pushing to `main` puts it live with GitHub Pages.
+
+## Accounts
+- `store.js` keeps a signed-in person's clothes in Supabase, `smart.js` has the sign-in, the photo reading and how the figure looks. Accounts are off while `CLOUD` in `store.js` is empty.
+- `supabase/schema.sql` is the database: each person sees only their own rows, and an account needs an invite. `supabase/functions/wardrobe` runs on Supabase and asks Claude Haiku to read photos. Its `ANTHROPIC_API_KEY` is a secret there and must never be in this repository.
