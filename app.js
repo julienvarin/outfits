@@ -21,15 +21,14 @@ const img = (src) => el('img', { src, alt: '', draggable: false });
 /* ---------- state ---------- */
 const saved = { pieces: {}, edits: {}, fits: {} };
 const S = { filter: {}, open: null, editing: false, fit: [] };
-let EXAMPLES = [], store = null, P = [], byId = new Map(), FITS = [];
-try { const s = JSON.parse(localStorage.wardrobe || '{}'); S.filter = s.filter || {}; S.fit = s.fit || []; } catch {}
+let store = null, P = [], byId = new Map(), FITS = [];
+try { const s = JSON.parse(localStorage.wardrobe || '{}'); S.filter = s.filter || {}; delete S.filter.mine; S.fit = s.fit || []; } catch {}
 const remember = () => { try { localStorage.wardrobe = JSON.stringify({ filter: S.filter, fit: S.fit }); } catch {} };
 
 function rebuild() {
-  const seed = SEED.map(([id, type, form, colour, brand, style, color, look]) => ({ id, type, form, colour, brand, style, color, ...look, mine: true }));
-  const examples = EXAMPLES.map((p) => ({ ...p, mine: false }));
-  const added = (store ? Object.entries(saved.pieces) : []).sort((a, b) => b[1].at - a[1].at).map(([id, d]) => ({ ...unpackLook(d), id, mine: true, added: true }));
-  P = [...added, ...seed, ...examples].map((p) => ({ ...p, ...saved.edits[p.id] })).filter((p) => SLOT[p.type]).map((p) => {
+  const seed = SEED.map(([id, type, form, colour, brand, style, color, look]) => ({ id, type, form, colour, brand, style, color, ...look }));
+  const added = (store ? Object.entries(saved.pieces) : []).sort((a, b) => b[1].at - a[1].at).map(([id, d]) => ({ ...unpackLook(d), id, added: true }));
+  P = [...added, ...seed].map((p) => ({ ...p, ...saved.edits[p.id] })).filter((p) => SLOT[p.type]).map((p) => {
     const form = SHAPES[p.type].includes(p.form) ? p.form : SHAPES[p.type][0], colour = HEX[p.colour] ? p.colour : 'grey';
     return { ...p, form, colour, color: p.color || HEX[colour], cat: SLOT[p.type], w: FORMS[form].w, h: FORMS[form].h, name: [p.brand, p.colour, p.type].filter(Boolean).join(' ') };
   });
@@ -45,7 +44,7 @@ let toastTimer; function say(t, undo) { $('toast').replaceChildren(t, ...(undo ?
 
 /* ---------- grid ---------- */
 let shown = [], cols = 10;
-const matches = (p) => { const f = S.filter; return !!p.archived === !!f.archived && (!f.mine || p.mine) && ['colour', 'type', 'style', 'brand'].every((k) => !f[k] || p[k] === f[k]); };
+const matches = (p) => { const f = S.filter; return !!p.archived === !!f.archived && ['colour', 'type', 'style', 'brand'].every((k) => !f[k] || p[k] === f[k]); };
 function drawGrid() {
   shown = P.filter(matches);
   const wide = innerWidth >= 900, n = shown.length;
@@ -84,7 +83,7 @@ function unfold(id, still) {
   setTimeout(() => scrollTo({ top: y, behavior: slow ? 'smooth' : 'auto' }), slow ? 60 : 0);
 }
 function facts(p) {
-  const f = el('div', { className: 'facts' }), set = (k) => () => { S.filter = { ...(S.filter.mine && { mine: true }), [k]: p[k] }; fold(); filtered(); scrollTo(0, 0); };
+  const f = el('div', { className: 'facts' }), set = (k) => () => { S.filter = { [k]: p[k] }; fold(); filtered(); scrollTo(0, 0); };
   const on = S.fit.includes(p.id);
   f.append(el('button', { label: 'All ' + p.type, onclick: set('type') }, img(`icons/${p.type}.webp`)), el('button', { label: 'All ' + p.colour, onclick: set('colour'), html: `<i class="dot" style="--c:${HEX[p.colour]}"></i>` }));
   if (p.brand) f.append(el('button', { className: 'word', onclick: set('brand') }, p.brand));
@@ -93,7 +92,7 @@ function facts(p) {
   f.append(el('button', { className: 'wear' + (on ? ' on' : ''), label: on ? 'Take out of fit' : 'Add to fit', html: icon(on ? 'tick' : 'plus'), onclick: () => { on ? takeOff(p.id) : putOn([p.id]); showFit(true); f.replaceWith(facts(p)); } }));
   return f;
 }
-const typeRow = (now, pick) => el('div', { className: 'row types' }, ...TYPES.map((t) => el('button', { label: cap(t), 'aria-pressed': String(now === t), onclick: () => pick(t) }, img(`icons/${t}.webp`))));
+const typeRow = (now, pick, list = TYPES) => el('div', { className: 'row types' }, ...list.map((t) => el('button', { label: cap(t), 'aria-pressed': String(now === t), onclick: () => pick(t) }, img(`icons/${t}.webp`))));
 // the fits of one type, drawn in the piece's own look
 const shapeRow = (p, pick) => SHAPES[p.type].length > 1 && el('div', { className: 'row shapes' }, ...SHAPES[p.type].map((f) => el('button', { label: formName(f), 'aria-pressed': String(p.form === f), onclick: () => pick(f) }, Paint.pic({ ...p, id: 'shape', form: f, print: null }))));
 const dotRow = (now, pick, list = Object.keys(HEX)) => el('div', { className: 'row dots' }, ...list.map((c) => el('button', { label: cap(c), 'aria-pressed': String(now === c), onclick: () => pick(c), html: `<i class="dot" style="--c:${HEX[c]}"></i>` })));
@@ -110,10 +109,10 @@ const bin = el('button', { label: 'Delete', html: icon('trash'), onclick: () => 
 /* ---------- filters ---------- */
 function drawFilters() {
   const f = S.filter, pick = (k) => (v) => { f[k] === v ? delete f[k] : f[k] = v; fold(); filtered(); scrollTo(0, 0); };
-  const live = P.filter((p) => !p.archived), count = (k) => live.reduce((m, p) => p[k] ? { ...m, [p[k]]: (m[p[k]] || 0) + (p.mine ? 100 : 1) } : m, {});
-  const brands = count('brand'), word = (label, k, v) => el('button', { 'aria-pressed': String(f[k] === v), onclick: () => pick(k)(v) }, label);
-  keepRows($('filters'), () => $('filters').replaceChildren(typeRow(f.type, pick('type')), dotRow(f.colour, pick('colour')),
-    el('div', { className: 'row words' }, word('Mine', 'mine', true), P.some((p) => p.archived) && word('Archive', 'archived', true), ...STYLES.map((s) => word(s, 'style', s)), ...Object.keys(brands).sort((a, b) => brands[b] - brands[a]).map((b) => word(b, 'brand', b)))));
+  const live = P.filter((p) => !p.archived), count = (k) => live.reduce((m, p) => p[k] ? { ...m, [p[k]]: (m[p[k]] || 0) + 1 } : m, {});
+  const brands = count('brand'), types = count('type'), colours = count('colour'), word = (label, k, v) => el('button', { 'aria-pressed': String(f[k] === v), onclick: () => pick(k)(v) }, label);
+  keepRows($('filters'), () => $('filters').replaceChildren(typeRow(f.type, pick('type'), TYPES.filter((t) => types[t] || f.type === t)), dotRow(f.colour, pick('colour'), Object.keys(HEX).filter((c) => colours[c] || f.colour === c)),
+    el('div', { className: 'row words' }, P.some((p) => p.archived) && word('Archive', 'archived', true), ...STYLES.map((s) => word(s, 'style', s)), ...Object.keys(brands).sort((a, b) => brands[b] - brands[a]).map((b) => word(b, 'brand', b)))));
 }
 function filtered() { remember(); drawGrid(); if (!$('filters').hidden) drawFilters(); drawDock(); }
 
@@ -180,7 +179,7 @@ async function like(mine) {
   return save(async () => { await (photo ? store.put('fits', mine.id, { gone: true }) : store.remove('fits', mine.id)); say('Removed', () => photo ? store.remove('fits', mine.id) : store.put('fits', mine.id, old)); });
 }
 function shuffle() {
-  const own = P.filter((p) => p.mine && !p.archived), any = (c) => { const l = own.filter((p) => p.cat === c); return l[Math.floor(Math.random() * l.length)]?.id; };
+  const own = P.filter((p) => !p.archived), any = (c) => { const l = own.filter((p) => p.cat === c); return l[Math.floor(Math.random() * l.length)]?.id; };
   putOn(['top', 'bottom', 'shoes', ...['outer', 'hat', 'glasses', 'socks', 'bag'].filter(() => Math.random() < 0.4)].map(any).filter(Boolean), true);
 }
 
@@ -306,9 +305,4 @@ async function nextPhoto() {
 let resized, width = innerWidth; addEventListener('resize', () => { clearTimeout(resized); resized = setTimeout(() => { if (innerWidth !== width) { width = innerWidth; drawGrid(); } drawFit(); }, 120); });
 function redraw() { rebuild(); const had = document.activeElement?.id === 'brand'; if (!had) drawGrid(); if (!$('filters').hidden) drawFilters(); drawFit(); drawDock(); }
 rebuild(); drawGrid(); drawDock();
-fetch('examples.json').then((r) => r.ok ? r.json() : null).then((x) => {
-  if (!x) return;
-  EXAMPLES = x.pieces;
-  redraw();
-}).catch(() => {}); // no examples, no problem
 openStore((kind, data) => { saved[kind] = data; if (store) redraw(); }).then((s) => { store = s; redraw(); }).catch((e) => { console.error('store', e); say('Changes will not be saved here'); });

@@ -9,7 +9,7 @@ Run it: `python3 -m http.server 8000`, then open http://localhost:8000.
 - `cut.js`: finds the clothes in a photo and removes the background, on the device. Uses the model in `model/` (SegFormer B2 clothes, run with ONNX Runtime Web).
 - `forms/` and `forms.js`: one fixed shape per type and fit (t-shirt, long sleeve, slim, normal and baggy trousers, and so on). Each picture holds only light and folds.
 - `paint.js`: lays a piece's look (colour, stripes, pattern, print) on its shape.
-- `data.js`: the clothes that ship with the page, as looks. `examples.json`: stock clothes that fill the grid; delete it to drop them.
+- `data.js`: the clothes that ship with the page, as looks.
 - `icons/`: the clothing types, rendered from `tools/icons/models.html`.
 - `figure.js`: the 3D figure. The page loads it when the fit first opens and calls `Figure.create(element)`, then `wear(pieces)`. Without it the fit is laid flat.
 - `tools/`: how the shapes and icons were made, and the page check (`ui.mjs`).
