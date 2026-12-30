@@ -73,6 +73,12 @@ $('face').onchange = async (e) => {
   try { const [image] = await toJpeg(await createImageBitmap(f, { imageOrientation: 'from-image' }), 900), r = await store.read('face', image); if (!r.face) return say('No clear face. Try another photo.'); await loadFigure(); figure?.turnTo?.(0); if (await saveMe({ person: Figure.personOf(r.person) })) say('Done. Change anything below.'); } catch (x) { console.error('face', x); say(x.told ? x.message : 'This photo did not work'); }
 };
 
+// only into Julien's own account, the one that starts with the clothes in data.js; someone else signing in on this device gets nothing of it
+async function moveIn() {
+  if (localStorage.moved) return;
+  try { cloudStore.onChange = () => {}; await cloudStore.pull(); if (!cloudStore.rows.me.me?.seed) return; await bringAlong(); localStorage.moved = '1'; } catch (e) { console.error('move', e); }
+}
+
 /* ---------- sign in, or join with an invite link (…#invite=code) ---------- */
 const invite = new URLSearchParams(location.hash.slice(1)).get('invite');
 function askSignIn() {
@@ -81,7 +87,7 @@ function askSignIn() {
   const go = el('button', { className: 'go', type: 'submit' }, joining ? 'Open my wardrobe' : 'Sign in');
   const form = el('form', { onsubmit: async (e) => {
     e.preventDefault(); go.disabled = true; msg.textContent = '';
-    try { if (joining) await Account.join(invite, mail.value.trim(), pass.value); await Account.signIn(mail.value.trim(), pass.value); history.replaceState(null, '', location.pathname); location.reload(); }
+    try { if (joining) await Account.join(invite, mail.value.trim(), pass.value); await Account.signIn(mail.value.trim(), pass.value); await moveIn(); history.replaceState(null, '', location.pathname); location.reload(); }
     catch (x) { console.error('sign in', x); msg.textContent = x.told ? x.message : x.status === 400 ? 'Wrong email or password' : 'Did not work. Try again.'; go.disabled = false; }
   } }, img('icons/tee.webp'), mail, pass, go, msg);
   $('sign').replaceChildren(form, el('button', { className: 'close', label: 'Close', html: icon('x'), onclick: () => { $('sign').hidden = true; } })); $('sign').hidden = false;

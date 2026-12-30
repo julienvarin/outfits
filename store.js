@@ -3,7 +3,7 @@
 // Anywhere else they stay in this browser (IndexedDB). Each is an object with the same functions: start, put, remove, upload, url.
 const KINDS = ['pieces', 'edits', 'fits', 'me'];
 // the public address and public key of the Supabase project; its rules decide who sees what. Empty: no accounts.
-const CLOUD = window.CLOUD || { url: '', key: '' };
+const CLOUD = window.CLOUD || { url: 'https://yqsyuoxqppfgajsulrhf.supabase.co', key: 'sb_publishable_en1THisTShEFmcx5tPq1kQ_XKQHYl5n' };
 
 const browserStore = {
   async start(onChange) {
@@ -79,6 +79,18 @@ const cloudStore = {
 };
 
 const newId = () => [...crypto.getRandomValues(new Uint8Array(10))].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+// what was saved in this browser before signing in moves into the account, once
+async function bringAlong() {
+  const here = {}, old = Object.create(browserStore); await old.start((k, d) => { here[k] = d; });
+  const inline = async (part) => { const b = part && await old.ask('pictures', 'readonly', (s) => s.get(part.img)); return b ? { ...part, img: await cloudStore.upload(b) } : undefined; };
+  await cloudStore.pull();
+  for (const k of ['pieces', 'edits', 'fits']) for (const [id, d] of Object.entries(here[k] || {})) {
+    if (cloudStore.rows[k][id]) continue; const row = { ...d };
+    for (const part of ['print', 'cloth']) if (d[part]?.img) { row[part] = await inline(d[part]); if (!row[part]) delete row[part]; }
+    await cloudStore.put(k, id, row);
+  }
+}
 
 async function openStore(onChange) {
   let store = Account.session ? cloudStore : browserStore;
