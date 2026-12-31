@@ -8,11 +8,11 @@ const PATHS = {
 const icon = (name, full) => `<svg aria-hidden="true" viewBox="0 0 24 24"${full ? ' class="full"' : ''}><path d="${PATHS[name]}"/></svg>`;
 const HEX = { white: '#ffffff', beige: '#d8c49c', yellow: '#eccb3a', brown: '#8a5a38', burgundy: '#5e2230', red: '#c2322f', pink: '#de7fa4', purple: '#6a5396', navy: '#28345a', blue: '#3a6db0', sky: '#a4cbe8', green: '#2f8257', olive: '#77744a', grey: '#9a9b9e', black: '#1c1c1e' };
 // clothing type -> the slot it takes on the body; one piece per slot
-const SLOT = { tee: 'top', shirt: 'shirt', knit: 'top', jacket: 'outer', trousers: 'bottom', jeans: 'bottom', shorts: 'bottom', shoes: 'shoes', socks: 'socks', hat: 'hat', scarf: 'neck', glasses: 'glasses', bag: 'bag' };
-const ORDER = ['hat', 'glasses', 'neck', 'outer', 'shirt', 'top', 'bottom', 'socks', 'shoes', 'bag'];
+const SLOT = { tee: 'top', shirt: 'shirt', knit: 'top', jacket: 'outer', trousers: 'bottom', jeans: 'bottom', shorts: 'bottom', skirt: 'bottom', dress: 'dress', shoes: 'shoes', socks: 'socks', hat: 'hat', scarf: 'neck', glasses: 'glasses', bag: 'bag' };
+const ORDER = ['hat', 'glasses', 'neck', 'outer', 'shirt', 'top', 'dress', 'bottom', 'socks', 'shoes', 'bag'];
 // clothing type -> its forms, the first one is the usual one. Jeans share the trousers' shapes.
 const SHAPES = Object.keys(SLOT).reduce((m, t) => ({ ...m, [t]: Object.keys(FORMS).filter((f) => FORMS[f].type === (t === 'jeans' ? 'trousers' : t) && !(t === 'jeans' && ['cargo', 'leggings'].includes(f))) }), {});
-const FORM_NAMES = { tee: 'T-shirt', 'tee-boxy': 'Boxy t-shirt', tank: 'Tank top', long: 'Long sleeve', sweat: 'Sweatshirt', 'knit-polo': 'Knit polo', chore: 'Long jacket', rain: 'Rain jacket', trousers: 'Normal', 'trousers-slim': 'Slim', 'trousers-baggy': 'Baggy', shorts: 'Short', 'shorts-long': 'Long', bag: 'Handbag' };
+const FORM_NAMES = { tee: 'T-shirt', 'tee-boxy': 'Boxy t-shirt', tank: 'Tank top', long: 'Long sleeve', sweat: 'Sweatshirt', 'knit-polo': 'Knit polo', chore: 'Long jacket', rain: 'Rain jacket', trousers: 'Normal', 'trousers-slim': 'Slim', 'trousers-baggy': 'Baggy', shorts: 'Short', 'shorts-long': 'Long', dress: 'Short', 'dress-long': 'Long', skirt: 'Short', 'skirt-long': 'Long', bag: 'Handbag' };
 const formName = (f) => FORM_NAMES[f] || cap(f);
 const TYPES = Object.keys(SLOT), STYLES = ['Casual', 'Sport', 'Formal'];
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -120,12 +120,13 @@ function drawFilters() {
 function filtered() { remember(); drawGrid(); if (!$('filters').hidden) drawFilters(); drawDock(); }
 
 /* ---------- fit ---------- */
-const BOX = { top: [498, 610], shirt: [498, 610], neck: [230, 380], outer: [500, 640], bottom: [330, 704], shoes: [250, 170], bag: [230, 330], hat: [190, 150], socks: [130, 110], glasses: [170, 60] };
-const LAYER = ['outer', 'bag', 'bottom', 'shirt', 'top', 'neck', 'socks', 'shoes', 'hat', 'glasses'];
+const BOX = { top: [498, 610], shirt: [498, 610], neck: [230, 380], outer: [500, 640], bottom: [330, 704], shoes: [250, 170], bag: [230, 330], hat: [190, 150], socks: [130, 110], glasses: [170, 60],
+  dress: [430, 700], 'dress-long': [430, 995], skirt: [436, 340], 'skirt-long': [470, 664] }; // by shape where a type has very different sizes
+const LAYER = ['outer', 'bag', 'bottom', 'dress', 'shirt', 'top', 'neck', 'socks', 'shoes', 'hat', 'glasses'];
 // a fit laid flat: where each picture goes in a box of W by H
 function layFlat(ps, W, H, most = 0.8) {
-  const o = {}; ps.forEach((p) => { const [bw, bh] = BOX[p.cat], s = Math.min(bw / p.w, bh / p.h); o[p.cat] = { p, w: p.w * s, h: p.h * s }; });
-  const { bottom, shoes, bag, hat, socks, glasses, neck } = o, out = [], tops = [o.outer, o.shirt, o.top].filter(Boolean), many = tops.length - 1;
+  const o = {}; ps.forEach((p) => { const [bw, bh] = BOX[p.form] || BOX[p.cat], s = Math.min(bw / p.w, bh / p.h); o[p.cat] = { p, w: p.w * s, h: p.h * s }; });
+  const { bottom, shoes, bag, hat, socks, glasses, neck } = o, out = [], tops = [o.outer, o.shirt, o.top, o.dress].filter(Boolean), many = tops.length - 1;
   const put = (e, x, y) => e && out.push({ ...e, x: x - e.w / 2, y });
   put(hat, 0, 0); let y = hat ? hat.h + 14 : 0; put(glasses, 0, y); if (glasses) y += glasses.h + 14;
   tops.forEach((e, i) => put(e, (i - many / 2) * 270, y + i * 40));
@@ -169,8 +170,8 @@ function drawFit() {
   $('fits').replaceChildren(...FITS.map((f, i) => { const b = el('button', { label: 'Saved fit ' + (i + 1), 'aria-pressed': String(f === mine) }); b.dataset.fit = f.id; b.append(...flatPics(f.ids.map((id) => byId.get(id)), 56, 70, true).map((im) => { im.style.left = parseFloat(im.style.left) + 4 + 'px'; im.style.top = parseFloat(im.style.top) + 4 + 'px'; return im; })); return b; }));
   $('fits').scrollLeft = at; $('fits').hidden = !$('look').hidden; drawLook();
 }
-// one piece per place; a shirt hangs open over a tee and shows its collar under a sweater, but doesn't go with a hoodie, a fleece or another collar
-const clash = (a, b) => a.cat === b.cat || [a, b].some((p) => p.cat === 'shirt') && [a, b].some((p) => p.type === 'knit' && p.form !== 'sweat' || p.form === 'polo');
+// one piece per place; a shirt hangs open over a tee and shows its collar under a sweater, but doesn't go with a hoodie, a fleece or another collar; a dress takes the place of top and bottom, only leggings go under it
+const clash = (a, b) => a.cat === b.cat || [a, b].some((p) => p.cat === 'dress') && [a, b].some((p) => p.cat === 'top' || p.cat === 'bottom' && p.form !== 'leggings') || [a, b].some((p) => p.cat === 'shirt') && [a, b].some((p) => p.type === 'knit' && p.form !== 'sweat' || p.form === 'polo');
 function putOn(ids, whole) {
   figure?.turnTo?.(0); // face the front to show what is new
   if (whole) S.fit = [...ids];
@@ -188,7 +189,8 @@ async function like(mine) {
 }
 function shuffle() {
   const own = P.filter((p) => !p.archived), any = (c) => { const l = own.filter((p) => p.cat === c); return l[Math.floor(Math.random() * l.length)]?.id; };
-  putOn([Math.random() < 0.8 ? 'top' : 'shirt', 'bottom', 'shoes', ...['outer', 'neck', 'hat', 'glasses', 'socks', 'bag'].filter(() => Math.random() < 0.4)].map(any).filter(Boolean), true);
+  const n = (c) => own.filter((p) => p.cat === c).length, dress = Math.random() * (n('dress') + n('top')) < n('dress');
+  putOn([...dress ? ['dress'] : [Math.random() < 0.8 ? 'top' : 'shirt', 'bottom'], 'shoes', ...['outer', 'neck', 'hat', 'glasses', 'socks', 'bag'].filter(() => Math.random() < 0.4)].map(any).filter(Boolean), true);
 }
 
 /* ---------- drag: hold a piece, or pull a saved fit, and drop it on the figure ---------- */

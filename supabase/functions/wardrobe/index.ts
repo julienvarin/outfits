@@ -13,7 +13,7 @@ const reply = (status: number, body: unknown) => new Response(JSON.stringify(bod
 
 const FORMS: Record<string, string[]> = {
   tee: ['tee', 'tee-boxy', 'tank', 'long', 'polo'], shirt: ['shirt', 'shirt-short'], knit: ['sweat', 'hoodie', 'knit-polo', 'fleece'], jacket: ['jacket', 'chore', 'rain', 'sherpa'],
-  trousers: ['trousers', 'trousers-slim', 'leggings', 'trousers-baggy', 'cargo'], jeans: ['trousers', 'trousers-slim', 'trousers-baggy'], shorts: ['shorts', 'shorts-long'],
+  trousers: ['trousers', 'trousers-slim', 'leggings', 'trousers-baggy', 'cargo'], jeans: ['trousers', 'trousers-slim', 'trousers-baggy'], shorts: ['shorts', 'shorts-long'], skirt: ['skirt', 'skirt-long'], dress: ['dress', 'dress-long'],
   shoes: ['sneakers', 'boots', 'hikers', 'loafers', 'clogs', 'sandals'], socks: ['socks'], hat: ['beanie', 'cap', 'trapper'], scarf: ['scarf'], glasses: ['glasses'], bag: ['bag', 'tote'],
 };
 const COLOURS = ['white', 'beige', 'yellow', 'brown', 'burgundy', 'red', 'pink', 'purple', 'navy', 'blue', 'sky', 'green', 'olive', 'grey', 'black'];
@@ -33,7 +33,8 @@ For each garment:
   tee: tee (ordinary short sleeve), tee-boxy (wide and short), tank (no sleeves, débardeur), long (long sleeve in thin, smooth cloth, base layers too, also when dark), polo (short sleeve with a collar).
   shirt: shirt (long sleeves), shirt-short (short sleeves, buttons all the way down). knit: sweat (sweatshirt or jumper: visibly thick or knitted, with ribbed cuffs and hem), hoodie, knit-polo (knitted with a collar), fleece.
   jacket: jacket (short), chore (longer, with buttons), rain (hooded shell), sherpa (pile fleece with a full zip).
-  trousers: trousers (straight), trousers-slim, leggings (tight, running tights), trousers-baggy, cargo. jeans: trousers, trousers-slim, trousers-baggy. shorts: shorts (above the knee), shorts-long.
+  trousers: trousers (straight), trousers-slim, leggings (tight, running tights), trousers-baggy, cargo. jeans: trousers, trousers-slim, trousers-baggy. shorts: shorts (above the knee), shorts-long. skirt: skirt (to the knee), skirt-long (below it).
+  dress: dress (to the knee), dress-long (below it). A dress is one piece from the shoulders or chest down past the hips, with or without sleeves: never list it as a top, or as a top and a skirt.
   shoes: sneakers, boots, hikers (hiking shoes), loafers, clogs, sandals. scarf: scarf. socks: socks. hat: beanie, cap, trapper. glasses: glasses. bag: bag, tote.
 - colour: the group of its main colour. color: the exact main colour of the cloth as #rrggbb, read away from shadows and prints.
 - pattern: plain, stripes (even bands across the whole garment), print (a drawing, logo or text in one place), allover (checks, florals, a repeated motif). A label at the collar or a tiny logo still counts as plain.
@@ -44,14 +45,14 @@ A pair of shoes or socks is one piece. Leave out anything that isn't clothing, a
 
 const colour = { type: 'string' };
 const FACE = shape({ face: { type: 'boolean' }, person: shape({
-  skin: colour, hair: one(['none', 'short', 'wavy', 'messy', 'curly', 'afro', 'bun', 'ponytail', 'slick', 'bob', 'bob-fringe', 'long', 'long-fringe', 'receding']), hairColor: colour, sidesColor: colour,
+  skin: colour, hair: one(['none', 'short', 'wavy', 'messy', 'curly', 'afro', 'bun', 'ponytail', 'slick', 'bob', 'bob-fringe', 'long', 'long-fringe', 'lob', 'receding']), hairColor: colour, sidesColor: colour, tipsColor: colour,
   beard: one(['none', 'shadow', 'stubble', 'moustache', 'short', 'beard']), beardColor: colour, brows: one(['full', 'thin', 'bushy']), browColor: colour, eyes: colour,
   earrings: one(['none', 'left', 'right', 'both']), glasses: one(['none', 'round', 'square']), glassesColor: colour, lines: one(['none', 'soft']),
 }) });
 const FACE_ASK = `Someone uploaded a photo of themselves to style a small toy figure in their own wardrobe app. Describe only what the figure needs. Don't say who it is.
 
 - Colours are #rrggbb. skin is the even middle tone of the cheek in soft daylight, so correct for a dark or tinted photo. hairColor, beardColor and browColor are the middle tone of the hair, not its shine or shadow. With no beard, repeat hairColor for beardColor. eyes is the iris.
-- hair: the closest of the listed styles. none is bald or shaved to the skin; wavy has short sides and a tousled top; messy is medium length and loose; slick is combed back; receding is short, brushed up, with a high hairline at the temples. sidesColor: only when the sides are clearly greyer or lighter than the top, their colour; otherwise an empty string.
+- hair: the closest of the listed styles. none is bald or shaved to the skin; wavy has short sides and a tousled top; messy is medium length and loose; slick is combed back; receding is short, brushed up, with a high hairline at the temples. sidesColor: only when the sides are clearly greyer or lighter than the top, their colour; otherwise an empty string. tipsColor: the same for ends clearly lighter than the roots. lob is brushed back and ends just above the shoulders.
 - beard: shadow is just shaved with a faint shade, stubble a few days' growth, short is a trimmed full beard, beard a thick or long one.
 - brows: bushy only when they are strikingly thick. lines: soft when folds beside the mouth or lines on the forehead are clear, otherwise none.
 - earrings: left and right are the person's own sides, which are mirrored in a photo taken from the front.
