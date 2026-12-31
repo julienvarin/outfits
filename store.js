@@ -81,8 +81,13 @@ const cloudStore = {
 const newId = () => [...crypto.getRandomValues(new Uint8Array(10))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 // what was saved in this browser before signing in moves into the account, once
-async function bringAlong() {
-  const here = {}, old = Object.create(browserStore); await old.start((k, d) => { here[k] = d; });
+const openHere = async () => { const here = {}, old = Object.create(browserStore); await old.start((k, d) => { here[k] = d; }); return { here, old }; };
+const addedHere = async () => Object.keys((await openHere()).here.pieces || {}).length;
+async function bringAlong(addedOnly) {
+  const { here, old } = await openHere();
+  if (addedOnly) { // no changes or fits that belong to the clothes in data.js
+    const has = (id) => id in here.pieces; here.edits = Object.fromEntries(Object.entries(here.edits).filter(([id]) => has(id))); here.fits = Object.fromEntries(Object.entries(here.fits).filter(([, f]) => f.ids?.every(has)));
+  }
   const inline = async (part) => { const b = part && await old.ask('pictures', 'readonly', (s) => s.get(part.img)); return b ? { ...part, img: await cloudStore.upload(b) } : undefined; };
   await cloudStore.pull();
   for (const k of ['pieces', 'edits', 'fits']) for (const [id, d] of Object.entries(here[k] || {})) {
