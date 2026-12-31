@@ -4,6 +4,7 @@ import Anthropic from 'npm:@anthropic-ai/sdk@1.25.0';
 import { jsonSchemaOutputFormat } from 'npm:@anthropic-ai/sdk@1.25.0/helpers/json-schema';
 import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
 
+const KEY = Deno.env.get('ANTHROPIC_API_KEY') || Deno.env.get('ANTROPIC_API_KEY'); // the secret was saved under the second spelling
 const MODEL = 'claude-haiku-5-5', PER_DAY = 150, PER_MONTH = 3000;
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Access-Control-Allow-Methods': 'POST' };
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -56,7 +57,7 @@ const FACE_ASK = `Someone uploaded a photo of themselves to style a small toy fi
 - face: false if no face is clear enough to do this. Still fill in the rest with your best guess.`;
 
 async function read(image: string, system: string, schema: Record<string, unknown>) {
-  const client = new Anthropic({ timeout: 45_000, maxRetries: 1 });
+  const client = new Anthropic({ apiKey: KEY, timeout: 45_000, maxRetries: 1 });
   const r = await client.messages.parse({
     model: MODEL, max_tokens: 8000, system, output_config: { effort: 'low', format: jsonSchemaOutputFormat(schema as never) },
     messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: image } }, { type: 'text', text: 'Read this photo.' }] }],
@@ -140,7 +141,7 @@ Deno.serve(async (req) => {
     if (ask.do === 'picture') return await picture(String(ask.link || ''));
     if (ask.do !== 'clothes' && ask.do !== 'face') throw new Refuse(400, 'Unknown request');
     if (typeof ask.image !== 'string' || !/^[A-Za-z0-9+/]+=*$/.test(ask.image)) throw new Refuse(400, 'No photo');
-    if (!Deno.env.get('ANTHROPIC_API_KEY')) throw new Refuse(503, 'The API key is not set yet');
+    if (!KEY) throw new Refuse(503, 'The API key is not set yet');
     const { data: may, error } = await admin.rpc('take_reading', { who, per_day: PER_DAY, per_month: PER_MONTH }); if (error) throw error;
     if (!may) throw new Refuse(429, 'That is enough photos for today');
     if (ask.do === 'face') return reply(200, await read(ask.image, FACE_ASK, FACE));
