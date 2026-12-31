@@ -169,8 +169,8 @@ function drawFit() {
   $('fits').replaceChildren(...FITS.map((f, i) => { const b = el('button', { label: 'Saved fit ' + (i + 1), 'aria-pressed': String(f === mine) }); b.dataset.fit = f.id; b.append(...flatPics(f.ids.map((id) => byId.get(id)), 56, 70, true).map((im) => { im.style.left = parseFloat(im.style.left) + 4 + 'px'; im.style.top = parseFloat(im.style.top) + 4 + 'px'; return im; })); return b; }));
   $('fits').scrollLeft = at; $('fits').hidden = !$('look').hidden; drawLook();
 }
-// one piece per place; a shirt can hang open over a tee, but not go with a sweater
-const clash = (a, b) => a.cat === b.cat || [a, b].some((p) => p.cat === 'shirt') && [a, b].some((p) => p.type === 'knit' || p.form === 'polo');
+// one piece per place; a shirt hangs open over a tee and shows its collar under a sweater, but doesn't go with a hoodie, a fleece or another collar
+const clash = (a, b) => a.cat === b.cat || [a, b].some((p) => p.cat === 'shirt') && [a, b].some((p) => p.type === 'knit' && p.form !== 'sweat' || p.form === 'polo');
 function putOn(ids, whole) {
   figure?.turnTo?.(0); // face the front to show what is new
   if (whole) S.fit = [...ids];

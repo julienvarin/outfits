@@ -115,7 +115,7 @@ body.dragging #stage.over { background: var(--line); transform: scale(1.02); }
 }
 
 @media (max-width: 899px) { #fit:has(#look:not([hidden])) { height: 88dvh; } }
-#look { display: grid; gap: 4px; padding: 4px 0 6px; } #look .row { padding: 0 12px; }
+#look { display: grid; gap: 4px; padding: 4px 0 6px; grid-auto-rows: max-content; max-height: 42dvh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; } #fit:has(#look:not([hidden])) #worn { display: none; } #look .row { padding: 0 12px; }
 #look .go { display: flex; align-items: center; gap: 8px; background: var(--ink); color: #fff; }
 button.none { width: 100%; align-content: center; gap: 14px; color: var(--mut); font-weight: 600; } button.none img { width: 120px; height: 120px; }
 

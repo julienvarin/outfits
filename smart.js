@@ -63,10 +63,12 @@ const saveMe = (d) => save(() => store.put('me', 'me', { ...me(), ...d }));
 function drawLook() {
   const box = $('look'); if (box.hidden || !window.Figure?.LOOKS) return;
   const p = Figure.personOf(who()), set = (k) => (v) => saveMe({ person: { ...p, [k]: v } });
-  const words = (k) => el('div', { className: 'row words' }, ...Figure.LOOKS[k].map((v) => el('button', { 'aria-pressed': String(p[k] === v), onclick: () => set(k)(v) }, v === 'none' ? { hair: 'No hair', beard: 'No beard', glasses: 'No glasses', tattoos: 'No tattoos' }[k] : { short: k === 'beard' && 'Short beard', beard: 'Full beard', arms: 'Arm tattoos' }[v] || cap(v.replace('-', ' ')))));
+  const words = (k) => el('div', { className: 'row words' }, ...Figure.LOOKS[k].map((v) => el('button', { 'aria-pressed': String(p[k] === v), onclick: () => set(k)(v) }, v === 'none' ? { hair: 'No hair', beard: 'No beard', glasses: 'No glasses', tattoos: 'No tattoos', lines: 'No lines' }[k] : { short: k === 'beard' && 'Short beard', beard: 'Full beard', shadow: 'Just shaved', arms: 'Arm tattoos', soft: 'Soft lines', full: 'Full brows', thin: 'Thin brows', bushy: 'Bushy brows' }[v] || cap(v.replace('-', ' ')))));
   const dots = (k, list, label) => el('div', { className: 'row dots' }, ...[...new Set([p[k], ...list])].map((c) => el('button', { label: `${label} ${c}`, 'aria-pressed': String(p[k] === c), onclick: () => set(k)(c), html: `<i class="dot" style="--c:${c}"></i>` })));
+  // grey sides: off, or a lighter colour than the top
+  const sides = el('div', { className: 'row words' }, ...[[null, 'Even hair'], [p.sidesColor || '#aaa6a0', 'Grey sides']].map(([c, t]) => el('button', { 'aria-pressed': String(!!p.sidesColor === !!c), onclick: () => set('sidesColor')(c) }, t)));
   keepRows(box, () => box.replaceChildren(el('div', { className: 'row words' }, el('button', { className: 'go', onclick: () => $('face').click(), html: icon('photo') + 'Photo of my face' }), el('button', { onclick: async () => { await Account.signOut(); location.reload(); } }, 'Sign out')),
-    words('hair'), dots('hairColor', HAIR, 'Hair'), dots('skin', SKIN, 'Skin'), words('beard'), words('glasses'), words('tattoos')));
+    words('hair'), dots('hairColor', HAIR, 'Hair'), sides, dots('skin', SKIN, 'Skin'), words('beard'), words('brows'), words('lines'), words('glasses'), words('tattoos')));
 }
 $('face').onchange = async (e) => {
   const f = e.target.files[0]; e.target.value = ''; if (!f || !store?.read) return; say('Reading your photo');

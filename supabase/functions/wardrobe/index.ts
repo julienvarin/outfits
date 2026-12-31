@@ -44,15 +44,16 @@ A pair of shoes or socks is one piece. Leave out anything that isn't clothing, a
 
 const colour = { type: 'string' };
 const FACE = shape({ face: { type: 'boolean' }, person: shape({
-  skin: colour, hair: one(['none', 'short', 'wavy', 'messy', 'curly', 'afro', 'bun', 'ponytail', 'slick', 'bob', 'bob-fringe', 'long', 'long-fringe']), hairColor: colour,
-  beard: one(['none', 'stubble', 'moustache', 'short', 'beard']), beardColor: colour, brows: one(['full', 'thin']), browColor: colour, eyes: colour,
-  earrings: one(['none', 'left', 'right', 'both']), glasses: one(['none', 'round', 'square']), glassesColor: colour,
+  skin: colour, hair: one(['none', 'short', 'wavy', 'messy', 'curly', 'afro', 'bun', 'ponytail', 'slick', 'bob', 'bob-fringe', 'long', 'long-fringe', 'receding']), hairColor: colour, sidesColor: colour,
+  beard: one(['none', 'shadow', 'stubble', 'moustache', 'short', 'beard']), beardColor: colour, brows: one(['full', 'thin', 'bushy']), browColor: colour, eyes: colour,
+  earrings: one(['none', 'left', 'right', 'both']), glasses: one(['none', 'round', 'square']), glassesColor: colour, lines: one(['none', 'soft']),
 }) });
 const FACE_ASK = `Someone uploaded a photo of themselves to style a small toy figure in their own wardrobe app. Describe only what the figure needs. Don't say who it is.
 
 - Colours are #rrggbb. skin is the even middle tone of the cheek in soft daylight, so correct for a dark or tinted photo. hairColor, beardColor and browColor are the middle tone of the hair, not its shine or shadow. With no beard, repeat hairColor for beardColor. eyes is the iris.
-- hair: the closest of the listed styles. none is bald or shaved to the skin; wavy has short sides and a tousled top; messy is medium length and loose; slick is combed back.
-- beard: short is a trimmed full beard, beard a thick or long one.
+- hair: the closest of the listed styles. none is bald or shaved to the skin; wavy has short sides and a tousled top; messy is medium length and loose; slick is combed back; receding is short, brushed up, with a high hairline at the temples. sidesColor: only when the sides are clearly greyer or lighter than the top, their colour; otherwise an empty string.
+- beard: shadow is just shaved with a faint shade, stubble a few days' growth, short is a trimmed full beard, beard a thick or long one.
+- brows: bushy only when they are strikingly thick. lines: soft when folds beside the mouth or lines on the forehead are clear, otherwise none.
 - earrings: left and right are the person's own sides, which are mirrored in a photo taken from the front.
 - glasses: none unless they wear them; glassesColor is the frame's colour, or #1d1b1c without glasses.
 - face: false if no face is clear enough to do this. Still fill in the rest with your best guess.`;
