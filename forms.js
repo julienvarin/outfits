@@ -1,5 +1,5 @@
 // The fixed shapes every piece is drawn on. forms/<name>.webp holds only light and folds, forms/s/ the small ones.
-// sleeve: armpit x, y, shoulder x, y (fractions of the picture) and the angle the left sleeve hangs at; the right one is its mirror.
+// sleeve: armpit x, y, shoulder x, y (fractions of the picture) and the angle the left sleeve hangs at; the right one is its mirror. Then, if the garment is wider below, where the sleeve ends.
 // trim: parts with a colour of their own, such as a white sole.
 const FORMS = {
   "tee": {"w": 760, "h": 817, "type": "tee", "sleeve": [0.255, 0.42, 0.27, 0.07, 30]},
@@ -13,10 +13,12 @@ const FORMS = {
   "hoodie": {"w": 738, "h": 900, "type": "knit", "sleeve": [0.288, 0.559, 0.333, 0.311, 19.266]},
   "knit-polo": {"w": 760, "h": 653, "type": "knit", "sleeve": [0.289, 0.401, 0.334, 0.069, 18.048]},
   "fleece": {"w": 760, "h": 703, "type": "knit", "sleeve": [0.293, 0.381, 0.338, 0.075, 21.144]},
+  "cardigan": {"w": 760, "h": 775, "type": "knit", "sleeve": [0.268, 0.41, 0.313, 0.037, 14.3]},
   "jacket": {"w": 760, "h": 840, "type": "jacket", "sleeve": [0.212, 0.539, 0.258, 0.082, 12.766]},
   "chore": {"w": 648, "h": 900, "type": "jacket", "sleeve": [0.197, 0.522, 0.242, 0.077, 7.031]},
   "rain": {"w": 689, "h": 900, "type": "jacket", "sleeve": [0.253, 0.584, 0.298, 0.317, 17.807]},
   "sherpa": {"w": 746, "h": 900, "type": "jacket", "sleeve": [0.233, 0.479, 0.278, 0.104, 11.266]},
+  "coat": {"w": 565, "h": 1040, "type": "jacket", "sleeve": [0.225, 0.35, 0.24, 0.05, 6.7, 0.148, 0.6]},
   "trousers": {"w": 379, "h": 900, "type": "trousers"},
   "trousers-slim": {"w": 334, "h": 900, "type": "trousers"},
   "leggings": {"w": 310, "h": 900, "type": "trousers"},
@@ -25,7 +27,11 @@ const FORMS = {
   "shorts": {"w": 760, "h": 881, "type": "shorts"},
   "shorts-long": {"w": 670, "h": 900, "type": "shorts"},
   "dress": {"w": 638, "h": 1040, "type": "dress"},
+  "dress-tee": {"w": 744, "h": 1040, "type": "dress", "sleeve": [0.255, 0.322, 0.27, 0.054, 30]},
+  "dress-sleeves": {"w": 744, "h": 1040, "type": "dress", "sleeve": [0.268, 0.298, 0.313, 0.027, 14.3, 0.14, 0.735]},
   "dress-long": {"w": 449, "h": 1040, "type": "dress"},
+  "dress-long-tee": {"w": 522, "h": 1040, "type": "dress", "sleeve": [0.255, 0.227, 0.27, 0.038, 30]},
+  "dress-long-sleeves": {"w": 522, "h": 1040, "type": "dress", "sleeve": [0.268, 0.21, 0.313, 0.019, 14.3, 0.14, 0.52]},
   "skirt": {"w": 760, "h": 586, "type": "skirt"},
   "skirt-long": {"w": 740, "h": 1040, "type": "skirt"},
   "sneakers": {"w": 760, "h": 447, "type": "shoes", "trim": [["#f3f2ee", [[0, 0.53], [0.1, 0.64], [0.25, 0.735], [0.4, 0.83], [0.55, 0.885], [0.7, 0.865], [0.85, 0.82], [1, 0.72], [1.02, 1.02], [-0.02, 1.02]]]]},
@@ -34,6 +40,7 @@ const FORMS = {
   "loafers": {"w": 760, "h": 392, "type": "shoes"},
   "clogs": {"w": 760, "h": 422, "type": "shoes"},
   "sandals": {"w": 760, "h": 560, "type": "shoes"},
+  "heels": {"w": 760, "h": 714, "type": "shoes"},
   "socks": {"w": 391, "h": 900, "type": "socks"},
   "beanie": {"w": 760, "h": 789, "type": "hat"},
   "cap": {"w": 738, "h": 663, "type": "hat"},
@@ -42,4 +49,5 @@ const FORMS = {
   "glasses": {"w": 760, "h": 227, "type": "glasses"},
   "bag": {"w": 713, "h": 900, "type": "bag"},
   "tote": {"w": 624, "h": 900, "type": "bag"},
+  "backpack": {"w": 604, "h": 900, "type": "bag"},
 };

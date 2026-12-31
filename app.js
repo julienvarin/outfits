@@ -3,20 +3,23 @@ const PATHS = {
   sliders: 'M4 8h9M19 8h1M4 16h1M11 16h9M16 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM8 13.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z',
   person: 'M12 3.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM5.5 21v-2.5a6.5 6.5 0 0 1 13 0V21', plus: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6L6 18', tick: 'M5.5 12.5l4 4 9-9.5',
   heart: 'M12 20C5 15 3 11.5 3 8.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 9 1.5C21 11.5 19 15 12 20Z', shuffle: 'M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3',
-  dots: 'M5.5 12h.01M12 12h.01M18.5 12h.01', box: 'M4 9h16v11H4zM3 4h18v5H3zM10 13h4', photo: 'M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 9h.01', paste: 'M8 5H5.5v15.5h13V5H16M9 3.5h6v3.5H9zM9 12h6M9 16h4', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  dots: 'M5.5 12h.01M12 12h.01M18.5 12h.01', box: 'M4 9h16v11H4zM3 4h18v5H3zM10 13h4', photo: 'M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 9h.01', paste: 'M8 5H5.5v15.5h13V5H16M9 3.5h6v3.5H9zM9 12h6M9 16h4', face: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17ZM9 10v.5M15 10v.5M8.8 14.2c1.8 2 4.6 2 6.4 0',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
 };
 const icon = (name, full) => `<svg aria-hidden="true" viewBox="0 0 24 24"${full ? ' class="full"' : ''}><path d="${PATHS[name]}"/></svg>`;
 const HEX = { white: '#ffffff', beige: '#d8c49c', yellow: '#eccb3a', brown: '#8a5a38', burgundy: '#5e2230', red: '#c2322f', pink: '#de7fa4', purple: '#6a5396', navy: '#28345a', blue: '#3a6db0', sky: '#a4cbe8', green: '#2f8257', olive: '#77744a', grey: '#9a9b9e', black: '#1c1c1e' };
 // clothing type -> the slot it takes on the body; one piece per slot
 const SLOT = { tee: 'top', shirt: 'shirt', knit: 'top', jacket: 'outer', trousers: 'bottom', jeans: 'bottom', shorts: 'bottom', skirt: 'bottom', dress: 'dress', shoes: 'shoes', socks: 'socks', hat: 'hat', scarf: 'neck', glasses: 'glasses', bag: 'bag' };
+const slotOf = (p) => p.form === 'cardigan' ? 'outer' : SLOT[p.type]; // a cardigan is knitwear that goes over the rest
 const ORDER = ['hat', 'glasses', 'neck', 'outer', 'shirt', 'top', 'dress', 'bottom', 'socks', 'shoes', 'bag'];
 // clothing type -> its forms, the first one is the usual one. Jeans share the trousers' shapes.
 const SHAPES = Object.keys(SLOT).reduce((m, t) => ({ ...m, [t]: Object.keys(FORMS).filter((f) => FORMS[f].type === (t === 'jeans' ? 'trousers' : t) && !(t === 'jeans' && ['cargo', 'leggings'].includes(f))) }), {});
-const FORM_NAMES = { tee: 'T-shirt', 'tee-boxy': 'Boxy t-shirt', tank: 'Tank top', long: 'Long sleeve', sweat: 'Sweatshirt', 'knit-polo': 'Knit polo', chore: 'Long jacket', rain: 'Rain jacket', trousers: 'Normal', 'trousers-slim': 'Slim', 'trousers-baggy': 'Baggy', shorts: 'Short', 'shorts-long': 'Long', dress: 'Short', 'dress-long': 'Long', skirt: 'Short', 'skirt-long': 'Long', bag: 'Handbag' };
+const FORM_NAMES = { tee: 'T-shirt', 'tee-boxy': 'Boxy t-shirt', tank: 'Tank top', long: 'Long sleeve', sweat: 'Sweatshirt', 'knit-polo': 'Knit polo', chore: 'Long jacket', rain: 'Rain jacket', trousers: 'Normal', 'trousers-slim': 'Slim', 'trousers-baggy': 'Baggy', shorts: 'Short', 'shorts-long': 'Long', dress: 'Short, no sleeves', 'dress-tee': 'Short, short sleeves', 'dress-sleeves': 'Short, long sleeves', 'dress-long': 'Long, no sleeves', 'dress-long-tee': 'Long, short sleeves', 'dress-long-sleeves': 'Long, long sleeves', coat: 'Long coat', skirt: 'Short', 'skirt-long': 'Long', bag: 'Handbag' };
 const formName = (f) => FORM_NAMES[f] || cap(f);
 const TYPES = Object.keys(SLOT), STYLES = ['Casual', 'Sport', 'Formal'];
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
-const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); if (tag === 'button') e.type = 'button'; for (const [k, v] of Object.entries(props)) k === 'html' ? e.innerHTML = v : k === 'label' ? e.setAttribute('aria-label', v) : k in e ? e[k] = v : e.setAttribute(k, v); e.append(...kids.filter(Boolean)); return e; };
+const hovers = matchMedia('(hover: hover) and (pointer: fine)').matches; // with a mouse the icons say their name
+const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); if (tag === 'button') e.type = 'button'; for (const [k, v] of Object.entries(props)) k === 'html' ? e.innerHTML = v : k === 'label' ? (e.setAttribute('aria-label', v), hovers && tag === 'button' && (e.title = v)) : k in e ? e[k] = v : e.setAttribute(k, v); e.append(...kids.filter(Boolean)); return e; };
 const img = (src) => el('img', { src, alt: '', draggable: false });
 
 /* ---------- state ---------- */
@@ -36,7 +39,7 @@ function rebuild() {
   const added = (store && (!gated || Account.session) ? Object.entries(saved.pieces) : []).sort((a, b) => b[1].at - a[1].at).map(([id, d]) => ({ ...unpackLook(d), id, added: true }));
   P = [...added, ...seed].map((p) => ({ ...p, ...saved.edits[p.id] })).filter((p) => SLOT[p.type]).map((p) => {
     const form = SHAPES[p.type].includes(p.form) ? p.form : SHAPES[p.type][0], colour = HEX[p.colour] ? p.colour : 'grey';
-    return { ...p, form, colour, color: p.color || HEX[colour], cat: SLOT[p.type], w: FORMS[form].w, h: FORMS[form].h, name: [p.brand, p.colour, p.type].filter(Boolean).join(' ') };
+    return { ...p, form, colour, color: p.color || HEX[colour], cat: slotOf({ ...p, form }), w: FORMS[form].w, h: FORMS[form].h, name: [p.brand, p.colour, p.type].filter(Boolean).join(' ') };
   });
   byId = new Map(P.map((p) => [p.id, p]));
   const own = Object.entries(saved.fits).filter(([, f]) => Array.isArray(f.ids)).sort((a, b) => b[1].at - a[1].at).map(([id, f]) => ({ id, ids: f.ids }));
@@ -58,7 +61,8 @@ function drawGrid() {
   const g = $('grid'); g.style.setProperty('--cols', cols);
   if (S.open && !shown.some((p) => p.id === S.open)) S.open = null;
   g.replaceChildren(...shown.map((p) => { const b = el('button', { className: 'cell', label: p.name }, Paint.pic(p, cols <= 5 ? 400 : 200)); b.dataset.piece = p.id; return b; }));
-  if (!n) g.append(P.length || !store ? el('div', { className: 'none', html: icon('box') }) : el('button', { className: 'none', onclick: () => $('file').click() }, img('icons/tee.webp'), 'Add your first photo'));
+  if (!n) g.append(!store ? el('div', { className: 'none', html: icon('box') }) : P.length ? el('div', { className: 'none' }, el('p', {}, 'Nothing here'), el('button', { onclick: showAll }, 'Show everything'))
+    : el('div', { className: 'none first' }, el('button', { onclick: () => $('file').click() }, img('icons/tee.webp'), 'Add your first photo'), gated && !me().person && el('button', { className: 'small', onclick: showMe }, 'Make the figure look like me')));
   if (S.open) unfold(S.open, true);
 }
 const cellOf = (id) => $('grid').querySelector(`.cell[data-piece="${CSS.escape(id)}"]`);
@@ -118,13 +122,14 @@ function drawFilters() {
   const live = P.filter((p) => !p.archived), count = (k) => live.reduce((m, p) => p[k] ? { ...m, [p[k]]: (m[p[k]] || 0) + 1 } : m, {});
   const brands = count('brand'), types = count('type'), colours = count('colour'), word = (label, k, v) => el('button', { 'aria-pressed': String(f[k] === v), onclick: () => pick(k)(v) }, label);
   keepRows($('filters'), () => $('filters').replaceChildren(typeRow(f.type, pick('type'), TYPES.filter((t) => types[t] || f.type === t)), dotRow(f.colour, pick('colour'), Object.keys(HEX).filter((c) => colours[c] || f.colour === c)),
-    el('div', { className: 'row words' }, P.some((p) => p.archived) && word('Archive', 'archived', true), ...STYLES.map((s) => word(s, 'style', s)), ...Object.keys(brands).sort((a, b) => brands[b] - brands[a]).map((b) => word(b, 'brand', b)))));
+    el('div', { className: 'row words' }, P.some((p) => p.archived) && word('Archive', 'archived', true), Object.keys(f).length && el('button', { className: 'all', label: 'Show everything', html: icon('x'), onclick: showAll }), ...STYLES.map((s) => word(s, 'style', s)), ...Object.keys(brands).sort((a, b) => brands[b] - brands[a]).map((b) => word(b, 'brand', b)))));
 }
+const showAll = () => { S.filter = {}; fold(); filtered(); scrollTo(0, 0); };
 function filtered() { remember(); drawGrid(); if (!$('filters').hidden) drawFilters(); drawDock(); }
 
 /* ---------- fit ---------- */
 const BOX = { top: [498, 610], shirt: [498, 610], neck: [230, 380], outer: [500, 640], bottom: [330, 704], shoes: [250, 170], bag: [230, 330], hat: [190, 150], socks: [130, 110], glasses: [170, 60],
-  dress: [430, 700], 'dress-long': [430, 995], skirt: [436, 340], 'skirt-long': [470, 664] }; // by shape where a type has very different sizes
+  dress: [430, 700], 'dress-tee': [501, 700], 'dress-sleeves': [501, 700], 'dress-long': [430, 995], 'dress-long-tee': [500, 995], 'dress-long-sleeves': [500, 995], coat: [490, 900], backpack: [250, 300], skirt: [436, 340], 'skirt-long': [470, 664] }; // by shape where a type has very different sizes
 const LAYER = ['outer', 'bag', 'bottom', 'dress', 'shirt', 'top', 'neck', 'socks', 'shoes', 'hat', 'glasses'];
 // a fit laid flat: where each picture goes in a box of W by H
 function layFlat(ps, W, H, most = 0.8) {
@@ -168,13 +173,13 @@ function drawFit() {
   }
   $('worn').replaceChildren(...ps.map((p) => el('button', { label: 'Take off ' + p.name, onclick: () => takeOff(p.id) }, Paint.pic(p))));
   const mine = FITS.find((f) => sameFit(f.ids));
-  $('tools').replaceChildren(el('button', { label: 'Close fit', html: icon('x'), onclick: () => { if ($('look').hidden) return showFit(false); $('look').hidden = true; drawFit(); } }), el('button', { className: mine ? 'on' : '', label: mine ? 'Remove from saved fits' : 'Save fit', html: icon('heart', mine), disabled: !ps.length, onclick: () => like(mine) }), el('button', { label: 'Shuffle', html: icon('shuffle'), onclick: shuffle }));
+  $('tools').replaceChildren(el('button', { label: 'Close fit', html: icon('x'), onclick: () => { if ($('look').hidden) return showFit(false); $('look').hidden = true; drawFit(); } }), el('button', { className: mine ? 'on' : '', label: mine ? 'Remove from saved fits' : 'Save fit', html: icon('heart', mine), disabled: !ps.length, onclick: () => like(mine) }), el('button', { label: 'Shuffle', html: icon('shuffle'), onclick: shuffle }), ...gated && $('look').hidden ? [el('button', { label: 'How I look', html: icon('face'), onclick: showMe })] : []);
   const at = $('fits').scrollLeft;
   $('fits').replaceChildren(...FITS.map((f, i) => { const b = el('button', { label: 'Saved fit ' + (i + 1), 'aria-pressed': String(f === mine) }); b.dataset.fit = f.id; b.append(...flatPics(f.ids.map((id) => byId.get(id)), 56, 70, true).map((im) => { im.style.left = parseFloat(im.style.left) + 4 + 'px'; im.style.top = parseFloat(im.style.top) + 4 + 'px'; return im; })); return b; }));
   $('fits').scrollLeft = at; $('fits').hidden = !$('look').hidden; drawLook();
 }
 // one piece per place; a shirt hangs open over a tee and shows its collar under a sweater, but doesn't go with a hoodie, a fleece or another collar; a dress takes the place of top and bottom, only leggings go under it
-const clash = (a, b) => a.cat === b.cat || [a, b].some((p) => p.cat === 'dress') && [a, b].some((p) => p.cat === 'top' || p.cat === 'bottom' && p.form !== 'leggings') || [a, b].some((p) => p.cat === 'shirt') && [a, b].some((p) => p.type === 'knit' && p.form !== 'sweat' || p.form === 'polo');
+const clash = (a, b) => a.cat === b.cat || [a, b].some((p) => p.cat === 'dress') && [a, b].some((p) => p.cat === 'top' || p.cat === 'bottom' && p.form !== 'leggings') || [a, b].some((p) => p.cat === 'shirt') && [a, b].some((p) => p.type === 'knit' && p.cat === 'top' && p.form !== 'sweat' || p.form === 'polo');
 function putOn(ids, whole) {
   figure?.turnTo?.(0); // face the front to show what is new
   if (whole) S.fit = [...ids];
@@ -291,7 +296,7 @@ async function packLook({ type, form, colour, color, stripes, print, cloth }) {
 const unpackLook = (d) => ({ ...d, stripes: d.stripes && JSON.parse(d.stripes), print: d.print && { ...d.print, img: store.url(d.print.img) }, cloth: d.cloth && { ...d.cloth, img: store.url(d.cloth.img) } });
 // photos chosen, dropped or pasted, and web links to a picture, all go through the same steps
 function take(list) {
-  if (gated && !Account.session) return; if (!list.length) return; const idle = $('add').hidden; queue.push(...list); $('more').hidden = true; drawDock(); if (idle) nextPhoto(); }
+  if (gated && !Account.session) return; if (!list.length) return; const idle = $('add').hidden; queue.push(...list.map((src) => ({ src }))); $('more').hidden = true; drawDock(); if (idle) { batch.at = 0; batch.of = 0; } batch.of += list.length; if (idle) nextPhoto(); else readAhead(); }
 $('file').onchange = (e) => { const l = [...e.target.files]; e.target.value = ''; take(l); };
 const LINK = /^(https?:\/\/\S+|data:image\/\S+)$/i;
 // what a drop or a paste holds: the picture itself if there is one, else the address of the picture that was dragged or copied
@@ -321,36 +326,47 @@ async function fromLink(u) {
   return b;
 }
 $('more').append(...[['photo', 'Photos', () => $('file').click()], ['paste', 'Paste', pasteNow]].map(([i, t, onclick]) => el('button', { onclick, html: icon(i) + t })));
+// one photo: the picture, then the clothes in it. The next one is read while this one is being looked at.
+const batch = { at: 0, of: 0 };
+async function readPhoto(j) {
+  const step = (t) => { j.text = t; j.tell?.(); }; let file = j.src, why = '', list = null;
+  if (typeof file === 'string') { step('Getting the picture'); file = await fromLink(file); step(''); }
+  j.url = URL.createObjectURL(file); if (j.gone) URL.revokeObjectURL(j.url); j.tell?.();
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  if (store?.read) list = await smartRead(bmp, step).catch((e) => { console.error('read', e); why = e.told ? e.message : ''; return null; });
+  if (!list) { // without an account, or when Claude can't be reached: the model on this device alone
+    list = []; if (j.gone) return { list, why }; for (const p of await cutOut(bmp, step)) { const form = SHAPES[p.type][0]; list.push({ type: p.type, form, blob: p.blob, ...await readLook(p.blob, form) }); }
+  }
+  return { list, why };
+}
+const begin = (j) => { if (!j.ready) { j.ready = readPhoto(j); j.ready.catch(() => {}); } return j.ready; };
+const readAhead = () => { if (queue[0] && !$('add').hidden) begin(queue[0]); };
 async function nextPhoto() {
-  let file = queue.shift(); if (!file) { $('add').hidden = true; return; }
-  const box = $('found'), msg = $('msg'); let url = '', gone = false, items = [], now = null;
-  const done = () => { gone = true; URL.revokeObjectURL(url); nextPhoto(); };
+  const j = queue.shift(); if (!j) { $('add').hidden = true; return; } batch.at++;
+  const box = $('found'), msg = $('msg'), count = batch.of > 1 ? `${batch.at} of ${batch.of}` : ''; let gone = false, items = [], now = null;
+  const tell = (t) => { msg.textContent = [count, t].filter(Boolean).join(' · '); };
+  const done = () => { gone = j.gone = true; j.tell = null; URL.revokeObjectURL(j.url); nextPhoto(); };
   const go = el('button', { className: 'go', label: 'Add to wardrobe', html: icon('tick'), disabled: true });
   $('addbar').replaceChildren(el('button', { label: 'Skip photo', html: icon('x'), onclick: done }), go);
-  $('add').hidden = false; $('fix').replaceChildren(); msg.textContent = ''; box.replaceChildren(); $('addbar').firstChild.focus({ preventScroll: true });
+  $('add').hidden = false; $('fix').replaceChildren(); box.replaceChildren(); $('addbar').firstChild.focus({ preventScroll: true });
   const draw = () => {
+    box.classList.toggle('one', items.length === 1);
     box.replaceChildren(...items.map((p) => el('button', { className: (p.on ? 'kept' : '') + (p === now ? ' now' : ''), label: cap(p.type), 'aria-pressed': String(p.on), onclick: () => { if (now === p || !p.on) p.on = !p.on; now = p; draw(); } }, Paint.pic(p, 400), el('span', { className: 'tick', html: icon('tick') }), el('img', { className: 'type', src: `icons/${p.type}.webp`, alt: '' }))));
     keepRows($('fix'), () => $('fix').replaceChildren(...(now?.on ? [typeRow(now.type, async (t) => { const p = now; p.type = t; p.form = SHAPES[t][0]; draw(); if (!p.blob) return; const l = await readLook(p.blob, p.form); if (!gone && p.type === t) { Object.assign(p, { stripes: null, print: null, cloth: null }, l, p.brand !== undefined && { colour: p.colour }); draw(); } }), shapeRow(now, (f) => { now.form = f; draw(); }) || '', dotRow(now.colour, (c) => { Object.assign(now, { colour: c, color: HEX[c], stripes: null, print: null, cloth: null }); draw(); /* a colour picked by hand means plain */ })] : []))); go.disabled = !items.some((p) => p.on);
   };
+  j.tell = () => { if (gone || items.length) return; tell(j.text); if (j.url && !box.firstChild) box.replaceChildren(el('img', { className: 'photo', src: j.url, alt: '' })); };
   try {
-    if (typeof file === 'string') { msg.textContent = 'Getting the picture'; file = await fromLink(file); if (gone) return; msg.textContent = ''; }
-    url = URL.createObjectURL(file); box.replaceChildren(el('img', { className: 'photo', src: url, alt: '' }));
-    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }), step = (t) => { if (!gone) msg.textContent = t; }; let list = null, why = '';
-    if (store?.read) list = await smartRead(bmp, step).catch((e) => { console.error('read', e); why = e.told ? e.message : ''; return null; }); if (gone) return;
-    if (!list) { // without an account, or when Claude can't be reached: the model on this device alone
-      list = []; for (const p of await cutOut(bmp, step)) { const form = SHAPES[p.type][0]; list.push({ type: p.type, form, blob: p.blob, ...await readLook(p.blob, form) }); }
-    }
-    items = list.map((p) => ({ ...p, id: newId(), on: true })); if (gone) return;
-    msg.textContent = items.length ? why : 'No clothes found'; now = items[0] || null; draw();
+    const ready = begin(j); j.tell(); const { list, why } = await ready; if (gone) return;
+    items = list.map((p) => ({ ...p, id: newId(), on: true })); tell(items.length ? why : 'No clothes found'); now = items[0] || null; draw(); readAhead();
     go.onclick = async () => {
-      if (!store) return; go.disabled = true; msg.textContent = 'Saving'; const keep = items.filter((p) => p.on);
+      if (!store) return; go.disabled = true; tell('Saving'); const keep = items.filter((p) => p.on);
       try {
         for (const p of keep) if (!p.done) { await store.put('pieces', p.id, { ...await packLook(p), brand: p.brand || '', style: p.style || 'Casual', at: Date.now() }); p.done = true; }
-        const one = Object.values(Object.fromEntries(keep.map((p) => [SLOT[p.type], p.id]))); if (one.length > 1) await store.put('fits', newId(), { ids: one, at: Date.now() }); // the photo was a fit, so keep it as one
+        const one = Object.values(Object.fromEntries(keep.map((p) => [slotOf(p), p.id]))); if (one.length > 1) await store.put('fits', newId(), { ids: one, at: Date.now() }); // the photo was a fit, so keep it as one
         if (!gone) done();
-      } catch (e) { console.error('save', e); msg.textContent = 'Not saved. Try again.'; go.disabled = false; }
+      } catch (e) { console.error('save', e); tell('Not saved. Try again.'); go.disabled = false; }
     };
-  } catch (e) { console.error('photo', e); if (!gone) { msg.textContent = e instanceof Say ? e.message : 'This photo did not work'; box.replaceChildren(); } }
+  } catch (e) { console.error('photo', e); if (!gone) { tell(e instanceof Say ? e.message : 'This photo did not work'); box.replaceChildren(); readAhead(); } }
 }
 
 /* ---------- start ---------- */

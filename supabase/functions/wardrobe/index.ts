@@ -12,9 +12,9 @@ class Refuse extends Error { constructor(public status: number, message: string)
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
 const FORMS: Record<string, string[]> = {
-  tee: ['tee', 'tee-boxy', 'tank', 'long', 'polo'], shirt: ['shirt', 'shirt-short'], knit: ['sweat', 'hoodie', 'knit-polo', 'fleece'], jacket: ['jacket', 'chore', 'rain', 'sherpa'],
-  trousers: ['trousers', 'trousers-slim', 'leggings', 'trousers-baggy', 'cargo'], jeans: ['trousers', 'trousers-slim', 'trousers-baggy'], shorts: ['shorts', 'shorts-long'], skirt: ['skirt', 'skirt-long'], dress: ['dress', 'dress-long'],
-  shoes: ['sneakers', 'boots', 'hikers', 'loafers', 'clogs', 'sandals'], socks: ['socks'], hat: ['beanie', 'cap', 'trapper'], scarf: ['scarf'], glasses: ['glasses'], bag: ['bag', 'tote'],
+  tee: ['tee', 'tee-boxy', 'tank', 'long', 'polo'], shirt: ['shirt', 'shirt-short'], knit: ['sweat', 'hoodie', 'knit-polo', 'fleece', 'cardigan'], jacket: ['jacket', 'chore', 'rain', 'sherpa', 'coat'],
+  trousers: ['trousers', 'trousers-slim', 'leggings', 'trousers-baggy', 'cargo'], jeans: ['trousers', 'trousers-slim', 'trousers-baggy'], shorts: ['shorts', 'shorts-long'], skirt: ['skirt', 'skirt-long'], dress: ['dress', 'dress-tee', 'dress-sleeves', 'dress-long', 'dress-long-tee', 'dress-long-sleeves'],
+  shoes: ['sneakers', 'boots', 'hikers', 'loafers', 'clogs', 'sandals', 'heels'], socks: ['socks'], hat: ['beanie', 'cap', 'trapper'], scarf: ['scarf'], glasses: ['glasses'], bag: ['bag', 'tote', 'backpack'],
 };
 const COLOURS = ['white', 'beige', 'yellow', 'brown', 'burgundy', 'red', 'pink', 'purple', 'navy', 'blue', 'sky', 'green', 'olive', 'grey', 'black'];
 const one = (list: string[]) => ({ type: 'string', enum: list });
@@ -31,11 +31,11 @@ For each garment:
 - box: its place in the photo, in absolute pixels, sleeves included.
 - type and form. The form must be one listed for the type:
   tee: tee (ordinary short sleeve), tee-boxy (wide and short), tank (no sleeves, débardeur), long (long sleeve in thin, smooth cloth, base layers too, also when dark), polo (short sleeve with a collar).
-  shirt: shirt (long sleeves), shirt-short (short sleeves, buttons all the way down). knit: sweat (sweatshirt or jumper: visibly thick or knitted, with ribbed cuffs and hem), hoodie, knit-polo (knitted with a collar), fleece.
-  jacket: jacket (short), chore (longer, with buttons), rain (hooded shell), sherpa (pile fleece with a full zip).
+  shirt: shirt (long sleeves), shirt-short (short sleeves, buttons all the way down). knit: sweat (sweatshirt or jumper: visibly thick or knitted, with ribbed cuffs and hem), hoodie, knit-polo (knitted with a collar), fleece, cardigan (knitted, opens all the way down the front).
+  jacket: jacket (short), chore (longer, with buttons), rain (hooded shell), sherpa (pile fleece with a full zip), coat (a coat that ends well below the hips, such as a wool overcoat or a trench).
   trousers: trousers (straight), trousers-slim, leggings (tight, running tights), trousers-baggy, cargo. jeans: trousers, trousers-slim, trousers-baggy. shorts: shorts (above the knee), shorts-long. skirt: skirt (to the knee), skirt-long (below it).
-  dress: dress (to the knee), dress-long (below it). A dress is one piece from the shoulders or chest down past the hips, with or without sleeves: never list it as a top, or as a top and a skirt.
-  shoes: sneakers, boots, hikers (hiking shoes), loafers, clogs, sandals. scarf: scarf. socks: socks. hat: beanie, cap, trapper. glasses: glasses. bag: bag, tote.
+  dress: to the knee, dress (no sleeves or thin straps), dress-tee (short sleeves), dress-sleeves (long or three-quarter sleeves); below the knee, dress-long, dress-long-tee, dress-long-sleeves, with the same sleeves. A dress is one piece from the shoulders or chest down past the hips, with or without sleeves: never list it as a top, or as a top and a skirt.
+  shoes: sneakers, boots, hikers (hiking shoes), loafers, clogs, sandals (flat), heels (pumps and any shoe or sandal with a raised heel). scarf: scarf. socks: socks. hat: beanie, cap, trapper. glasses: glasses. bag: bag (handbag), tote (flat, open, with two handles), backpack.
 - colour: the group of its main colour. color: the exact main colour of the cloth as #rrggbb, read away from shadows and prints.
 - pattern: plain, stripes (even bands across the whole garment), print (a drawing, logo or text in one place), allover (checks, florals, a repeated motif). A label at the collar or a tiny logo still counts as plain.
 - brand: only if its name or logo can be read in the photo, otherwise an empty string. Don't guess.
@@ -45,16 +45,16 @@ A pair of shoes or socks is one piece. Leave out anything that isn't clothing, a
 
 const colour = { type: 'string' };
 const FACE = shape({ face: { type: 'boolean' }, person: shape({
-  skin: colour, hair: one(['none', 'short', 'wavy', 'messy', 'curly', 'afro', 'bun', 'ponytail', 'slick', 'bob', 'bob-fringe', 'long', 'long-fringe', 'lob', 'receding']), hairColor: colour, sidesColor: colour, tipsColor: colour,
+  skin: colour, hair: one(['none', 'short', 'wavy', 'messy', 'curly', 'afro', 'bun', 'ponytail', 'slick', 'bob', 'bob-fringe', 'long', 'long-fringe', 'lob', 'curls', 'receding']), hairColor: colour, sidesColor: colour, tipsColor: colour, rootsColor: colour,
   beard: one(['none', 'shadow', 'stubble', 'moustache', 'short', 'beard']), beardColor: colour, brows: one(['full', 'thin', 'bushy']), browColor: colour, eyes: colour,
-  earrings: one(['none', 'left', 'right', 'both']), glasses: one(['none', 'round', 'square']), glassesColor: colour, lines: one(['none', 'soft']),
+  earrings: one(['none', 'left', 'right', 'both']), glasses: one(['none', 'round', 'square']), glassesColor: colour, lines: one(['none', 'soft', 'smile']),
 }) });
 const FACE_ASK = `Someone uploaded a photo of themselves to style a small toy figure in their own wardrobe app. Describe only what the figure needs. Don't say who it is.
 
 - Colours are #rrggbb. skin is the even middle tone of the cheek in soft daylight, so correct for a dark or tinted photo. hairColor, beardColor and browColor are the middle tone of the hair, not its shine or shadow. With no beard, repeat hairColor for beardColor. eyes is the iris.
-- hair: the closest of the listed styles. none is bald or shaved to the skin; wavy has short sides and a tousled top; messy is medium length and loose; slick is combed back; receding is short, brushed up, with a high hairline at the temples. sidesColor: only when the sides are clearly greyer or lighter than the top, their colour; otherwise an empty string. tipsColor: the same for ends clearly lighter than the roots. lob is brushed back and ends just above the shoulders.
+- hair: the closest of the listed styles. none is bald or shaved to the skin; wavy has short sides and a tousled top; messy is medium length and loose; slick is combed back; receding is short, brushed up, with a high hairline at the temples. sidesColor: only when the sides are clearly greyer or lighter than the top, their colour; otherwise an empty string. tipsColor: the same for ends clearly lighter than the rest. rootsColor: the same for roots clearly darker than the rest. Fill in at most one of these three. curly is short and curly, curls is loose curls to the shoulders. lob is brushed back and ends just above the shoulders.
 - beard: shadow is just shaved with a faint shade, stubble a few days' growth, short is a trimmed full beard, beard a thick or long one.
-- brows: bushy only when they are strikingly thick. lines: soft when folds beside the mouth or lines on the forehead are clear, otherwise none.
+- brows: bushy only when they are strikingly thick. lines: soft when folds beside the mouth or lines on the forehead are clear, smile when only the folds beside the mouth are, otherwise none.
 - earrings: left and right are the person's own sides, which are mirrored in a photo taken from the front.
 - glasses: none unless they wear them; glassesColor is the frame's colour, or #1d1b1c without glasses.
 - face: false if no face is clear enough to do this. Still fill in the rest with your best guess.`;

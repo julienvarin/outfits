@@ -25,10 +25,10 @@ const Paint = (() => {
     if (cloth || p.stripes) {
       fill(0);
       if (F.sleeve) { // the pattern follows each sleeve
-        const [ax, ay, sx, sy, deg] = F.sleeve;
+        const [ax, ay, sx, sy, deg, ex, ey] = F.sleeve;
         for (const side of [1, -1]) {
           g.save(); if (side < 0) { g.translate(W, 0); g.scale(-1, 1); }
-          g.beginPath(); g.moveTo(sx * W, -2); g.lineTo(sx * W, sy * H); g.lineTo(ax * W, ay * H); if (deg < 20 || p.form === 'fleece') { g.lineTo(ax * W, H + 2); g.lineTo(-2, H + 2); } else g.lineTo(-2, (ay + 0.12) * H); g.lineTo(-2, -2); g.clip();
+          g.beginPath(); g.moveTo(sx * W, -2); g.lineTo(sx * W, sy * H); g.lineTo(ax * W, ay * H); if (ex) { g.lineTo(ex * W, ey * H); g.lineTo(-2, ey * H); } else if (deg < 20 || p.form === 'fleece') { g.lineTo(ax * W, H + 2); g.lineTo(-2, H + 2); } else g.lineTo(-2, (ay + 0.12) * H); g.lineTo(-2, -2); g.clip();
           g.translate(sx * W, sy * H); g.rotate(deg * Math.PI / 180); g.fillStyle = p.color; g.fillRect(-W, -H, W * 2, H * 3); fill(sy * H); g.restore();
         }
       }

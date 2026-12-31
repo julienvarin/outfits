@@ -93,11 +93,12 @@ function askSignIn() {
   const form = el('form', { onsubmit: async (e) => {
     e.preventDefault(); go.disabled = true; msg.textContent = '';
     try { if (joining) await Account.join(invite, mail.value.trim(), pass.value); await Account.signIn(mail.value.trim(), pass.value); await moveIn((n) => new Promise((ok) => form.replaceChildren(img('icons/tee.webp'), el('p', {}, `Add the ${n} clothes saved on this device to your wardrobe?`), el('button', { className: 'go', type: 'button', onclick: () => ok(true) }, 'Yes, they are mine'), el('button', { type: 'button', onclick: () => ok(false) }, 'No')))); history.replaceState(null, '', location.pathname); location.reload(); }
-    catch (x) { console.error('sign in', x); msg.textContent = x.told ? x.message : x.status === 400 ? 'Wrong email or password' : 'Did not work. Try again.'; go.disabled = false; }
+    catch (x) { console.error('sign in', x); msg.textContent = x.told ? x.message : x.status === 400 ? 'Wrong email or password. Forgot it? Ask for a new invite link.' : 'Did not work. Try again.'; go.disabled = false; }
   } }, img('icons/tee.webp'), mail, pass, go, msg);
   $('sign').replaceChildren(form); $('sign').hidden = false;
 }
+function showMe() { $('more').hidden = true; $('look').hidden = false; showFit(true); drawFit(); }
 if (gated) {
-  $('more').append(el('button', { html: icon('person') + 'Me', onclick: () => { $('more').hidden = true; $('look').hidden = false; showFit(true); drawFit(); } }));
+  $('more').append(el('button', { html: icon('face') + 'Me', onclick: showMe }));
   if (!Account.session) askSignIn();
 }
