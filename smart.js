@@ -63,14 +63,14 @@ const saveMe = (d) => save(() => store.put('me', 'me', { ...me(), ...d }));
 function drawLook() {
   const box = $('look'); if (box.hidden || !window.Figure?.LOOKS) return;
   const p = Figure.personOf(who()), set = (k) => (v) => saveMe({ person: { ...p, [k]: v } });
-  const words = (k) => el('div', { className: 'row words' }, ...Figure.LOOKS[k].map((v) => el('button', { 'aria-pressed': String(p[k] === v), onclick: () => set(k)(v) }, v === 'none' ? { hair: 'No hair', beard: 'No beard', glasses: 'No glasses' }[k] : cap(v.replace('-', ' ')))));
+  const words = (k) => el('div', { className: 'row words' }, ...Figure.LOOKS[k].map((v) => el('button', { 'aria-pressed': String(p[k] === v), onclick: () => set(k)(v) }, v === 'none' ? { hair: 'No hair', beard: 'No beard', glasses: 'No glasses', tattoos: 'No tattoos' }[k] : { short: k === 'beard' && 'Short beard', beard: 'Full beard', arms: 'Arm tattoos' }[v] || cap(v.replace('-', ' ')))));
   const dots = (k, list, label) => el('div', { className: 'row dots' }, ...[...new Set([p[k], ...list])].map((c) => el('button', { label: `${label} ${c}`, 'aria-pressed': String(p[k] === c), onclick: () => set(k)(c), html: `<i class="dot" style="--c:${c}"></i>` })));
   keepRows(box, () => box.replaceChildren(el('div', { className: 'row words' }, el('button', { className: 'go', onclick: () => $('face').click(), html: icon('photo') + 'Photo of my face' }), el('button', { onclick: async () => { await Account.signOut(); location.reload(); } }, 'Sign out')),
-    words('hair'), dots('hairColor', HAIR, 'Hair'), dots('skin', SKIN, 'Skin'), words('beard'), words('glasses')));
+    words('hair'), dots('hairColor', HAIR, 'Hair'), dots('skin', SKIN, 'Skin'), words('beard'), words('glasses'), words('tattoos')));
 }
 $('face').onchange = async (e) => {
   const f = e.target.files[0]; e.target.value = ''; if (!f || !store?.read) return; say('Reading your photo');
-  try { const [image] = await toJpeg(await createImageBitmap(f, { imageOrientation: 'from-image' }), 900), r = await store.read('face', image); if (!r.face) return say('No clear face. Try another photo.'); await loadFigure(); figure?.turnTo?.(0); if (await saveMe({ person: Figure.personOf(r.person) })) say('Done. Change anything below.'); } catch (x) { console.error('face', x); say(x.told ? x.message : 'This photo did not work'); }
+  try { const [image] = await toJpeg(await createImageBitmap(f, { imageOrientation: 'from-image' }), 900), r = await store.read('face', image); if (!r.face) return say('No clear face. Try another photo.'); await loadFigure(); figure?.turnTo?.(0); if (await saveMe({ person: Figure.personOf({ ...r.person, tattoos: me().person?.tattoos }) })) say('Done. Change anything below.'); } catch (x) { console.error('face', x); say(x.told ? x.message : 'This photo did not work'); }
 };
 
 // only into Julien's own account, the one that starts with the clothes in data.js; someone else signing in on this device gets nothing of it

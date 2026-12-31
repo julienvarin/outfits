@@ -146,7 +146,7 @@ function showFigure() {
   if (!figure && window.Figure) { try { figure = Figure.create($('figure'), { person: who() }); dressed = JSON.stringify(who()); } catch (e) { console.error('figure', e); window.Figure = null; } }
   if (figure && dressed !== JSON.stringify(who())) { dressed = JSON.stringify(who()); figure.setPerson(who()); }
   // the figure has the same forms and takes the same look
-  if (figure) Promise.resolve(figure.wear(fitting().map((p) => ({ id: p.id, form: p.form, color: p.color, stripes: p.stripes, print: p.print, cloth: p.cloth })))).catch((e) => console.error('figure', e));
+  if (figure) Promise.resolve(figure.wear(fitting().map((p) => ({ id: p.id, form: p.form, color: p.color, stripes: p.stripes, print: p.print, cloth: p.cloth, weave: p.weave })))).catch((e) => console.error('figure', e));
   return !!figure;
 }
 function drawFit() {
