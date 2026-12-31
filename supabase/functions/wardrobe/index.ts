@@ -12,9 +12,9 @@ class Refuse extends Error { constructor(public status: number, message: string)
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
 const FORMS: Record<string, string[]> = {
-  tee: ['tee', 'tee-boxy', 'tank', 'long', 'polo'], shirt: ['shirt'], knit: ['sweat', 'hoodie', 'knit-polo', 'fleece'], jacket: ['jacket', 'chore', 'rain'],
+  tee: ['tee', 'tee-boxy', 'tank', 'long', 'polo'], shirt: ['shirt', 'shirt-short'], knit: ['sweat', 'hoodie', 'knit-polo', 'fleece'], jacket: ['jacket', 'chore', 'rain', 'sherpa'],
   trousers: ['trousers', 'trousers-slim', 'leggings', 'trousers-baggy', 'cargo'], jeans: ['trousers', 'trousers-slim', 'trousers-baggy'], shorts: ['shorts', 'shorts-long'],
-  shoes: ['sneakers', 'boots', 'loafers', 'clogs'], socks: ['socks'], hat: ['beanie', 'cap', 'trapper'], glasses: ['glasses'], bag: ['bag', 'tote'],
+  shoes: ['sneakers', 'boots', 'hikers', 'loafers', 'clogs', 'sandals'], socks: ['socks'], hat: ['beanie', 'cap', 'trapper'], scarf: ['scarf'], glasses: ['glasses'], bag: ['bag', 'tote'],
 };
 const COLOURS = ['white', 'beige', 'yellow', 'brown', 'burgundy', 'red', 'pink', 'purple', 'navy', 'blue', 'sky', 'green', 'olive', 'grey', 'black'];
 const one = (list: string[]) => ({ type: 'string', enum: list });
@@ -31,10 +31,10 @@ For each garment:
 - box: its place in the photo, in absolute pixels, sleeves included.
 - type and form. The form must be one listed for the type:
   tee: tee (ordinary short sleeve), tee-boxy (wide and short), tank (no sleeves, débardeur), long (long sleeve in thin, smooth cloth, base layers too, also when dark), polo (short sleeve with a collar).
-  shirt: shirt. knit: sweat (sweatshirt or jumper: visibly thick or knitted, with ribbed cuffs and hem), hoodie, knit-polo (knitted with a collar), fleece.
-  jacket: jacket (short), chore (longer, with buttons), rain (hooded shell).
+  shirt: shirt (long sleeves), shirt-short (short sleeves, buttons all the way down). knit: sweat (sweatshirt or jumper: visibly thick or knitted, with ribbed cuffs and hem), hoodie, knit-polo (knitted with a collar), fleece.
+  jacket: jacket (short), chore (longer, with buttons), rain (hooded shell), sherpa (pile fleece with a full zip).
   trousers: trousers (straight), trousers-slim, leggings (tight, running tights), trousers-baggy, cargo. jeans: trousers, trousers-slim, trousers-baggy. shorts: shorts (above the knee), shorts-long.
-  shoes: sneakers, boots, loafers, clogs. socks: socks. hat: beanie, cap, trapper. glasses: glasses. bag: bag, tote.
+  shoes: sneakers, boots, hikers (hiking shoes), loafers, clogs, sandals. scarf: scarf. socks: socks. hat: beanie, cap, trapper. glasses: glasses. bag: bag, tote.
 - colour: the group of its main colour. color: the exact main colour of the cloth as #rrggbb, read away from shadows and prints.
 - pattern: plain, stripes (even bands across the whole garment), print (a drawing, logo or text in one place), allover (checks, florals, a repeated motif). A label at the collar or a tiny logo still counts as plain.
 - brand: only if its name or logo can be read in the photo, otherwise an empty string. Don't guess.

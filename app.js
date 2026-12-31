@@ -8,7 +8,8 @@ const PATHS = {
 const icon = (name, full) => `<svg aria-hidden="true" viewBox="0 0 24 24"${full ? ' class="full"' : ''}><path d="${PATHS[name]}"/></svg>`;
 const HEX = { white: '#ffffff', beige: '#d8c49c', yellow: '#eccb3a', brown: '#8a5a38', burgundy: '#5e2230', red: '#c2322f', pink: '#de7fa4', purple: '#6a5396', navy: '#28345a', blue: '#3a6db0', sky: '#a4cbe8', green: '#2f8257', olive: '#77744a', grey: '#9a9b9e', black: '#1c1c1e' };
 // clothing type -> the slot it takes on the body; one piece per slot
-const SLOT = { tee: 'top', shirt: 'top', knit: 'top', jacket: 'outer', trousers: 'bottom', jeans: 'bottom', shorts: 'bottom', shoes: 'shoes', socks: 'socks', hat: 'hat', glasses: 'glasses', bag: 'bag' };
+const SLOT = { tee: 'top', shirt: 'shirt', knit: 'top', jacket: 'outer', trousers: 'bottom', jeans: 'bottom', shorts: 'bottom', shoes: 'shoes', socks: 'socks', hat: 'hat', scarf: 'neck', glasses: 'glasses', bag: 'bag' };
+const ORDER = ['hat', 'glasses', 'neck', 'outer', 'shirt', 'top', 'bottom', 'socks', 'shoes', 'bag'];
 // clothing type -> its forms, the first one is the usual one. Jeans share the trousers' shapes.
 const SHAPES = Object.keys(SLOT).reduce((m, t) => ({ ...m, [t]: Object.keys(FORMS).filter((f) => FORMS[f].type === (t === 'jeans' ? 'trousers' : t) && !(t === 'jeans' && ['cargo', 'leggings'].includes(f))) }), {});
 const FORM_NAMES = { tee: 'T-shirt', 'tee-boxy': 'Boxy t-shirt', tank: 'Tank top', long: 'Long sleeve', sweat: 'Sweatshirt', 'knit-polo': 'Knit polo', chore: 'Long jacket', rain: 'Rain jacket', trousers: 'Normal', 'trousers-slim': 'Slim', 'trousers-baggy': 'Baggy', shorts: 'Short', 'shorts-long': 'Long', bag: 'Handbag' };
@@ -119,23 +120,25 @@ function drawFilters() {
 function filtered() { remember(); drawGrid(); if (!$('filters').hidden) drawFilters(); drawDock(); }
 
 /* ---------- fit ---------- */
-const BOX = { top: [498, 610], outer: [500, 640], bottom: [330, 704], shoes: [250, 170], bag: [230, 330], hat: [190, 150], socks: [130, 110], glasses: [170, 60] };
-const LAYER = ['outer', 'bag', 'bottom', 'top', 'socks', 'shoes', 'hat', 'glasses'];
+const BOX = { top: [498, 610], shirt: [498, 610], neck: [230, 380], outer: [500, 640], bottom: [330, 704], shoes: [250, 170], bag: [230, 330], hat: [190, 150], socks: [130, 110], glasses: [170, 60] };
+const LAYER = ['outer', 'bag', 'bottom', 'shirt', 'top', 'neck', 'socks', 'shoes', 'hat', 'glasses'];
 // a fit laid flat: where each picture goes in a box of W by H
 function layFlat(ps, W, H, most = 0.8) {
   const o = {}; ps.forEach((p) => { const [bw, bh] = BOX[p.cat], s = Math.min(bw / p.w, bh / p.h); o[p.cat] = { p, w: p.w * s, h: p.h * s }; });
-  const { top, outer, bottom, shoes, bag, hat, socks, glasses } = o, out = [], both = top && outer;
+  const { bottom, shoes, bag, hat, socks, glasses, neck } = o, out = [], tops = [o.outer, o.shirt, o.top].filter(Boolean), many = tops.length - 1;
   const put = (e, x, y) => e && out.push({ ...e, x: x - e.w / 2, y });
   put(hat, 0, 0); let y = hat ? hat.h + 14 : 0; put(glasses, 0, y); if (glasses) y += glasses.h + 14;
-  put(outer, both ? -135 : 0, y); put(top, both ? 135 : 0, y + (both ? 40 : 0));
-  const body = top || outer, waist = body ? y + (both ? 40 : 0) + body.h * (bottom ? 0.88 : 1) : y; put(bottom, 0, waist);
-  const foot = waist + (bottom ? bottom.h + 10 : body ? 20 : 0); put(shoes, 0, foot); put(socks, shoes ? -230 : 0, foot + 20); put(bag, body || bottom ? 330 : 0, waist + (body || bottom ? 40 : 0));
+  tops.forEach((e, i) => put(e, (i - many / 2) * 270, y + i * 40));
+  const body = tops[many], waist = body ? y + many * 40 + body.h * (bottom ? 0.88 : 1) : y; put(bottom, 0, waist);
+  const foot = waist + (bottom ? bottom.h + 10 : body ? 20 : 0); put(shoes, 0, foot); put(socks, shoes ? -230 : 0, foot + 20); put(bag, body || bottom ? 330 : 0, waist + (body || bottom ? 40 : 0)); put(neck, body || bottom ? -330 : 0, waist + (body || bottom ? 40 : 0));
   if (!out.length) return [];
   const l = Math.min(...out.map((e) => e.x)), r = Math.max(...out.map((e) => e.x + e.w)), b = Math.max(...out.map((e) => e.y + e.h)), u = Math.min(W / (r - l), H / b, most);
   return out.sort((a, c) => LAYER.indexOf(a.p.cat) - LAYER.indexOf(c.p.cat)).map((e) => ({ p: e.p, x: e.x * u + (W - (r + l) * u) / 2, y: e.y * u + (H - b * u) / 2, w: e.w * u }));
 }
 function flatPics(ps, W, H, thumb, most) { return layFlat(ps, W, H, most).map((e) => { const i = Paint.pic(e.p, thumb ? 200 : 400); i.dataset.id = e.p.id; i.style.cssText = `left:${e.x}px;top:${e.y}px;width:${e.w}px`; return i; }); }
 
+// on the figure a scarf's stripes are counted along its hanging end only
+const hang = (y) => Math.max(0, (y - 0.4) / 0.6);
 let dressed = '', figure = null, figureScript = null;
 // figure.js is large, so it loads the first time the fit opens; until then, or without it, the fit is laid flat
 function loadFigure() {
@@ -146,7 +149,7 @@ function showFigure() {
   if (!figure && window.Figure) { try { figure = Figure.create($('figure'), { person: who() }); dressed = JSON.stringify(who()); } catch (e) { console.error('figure', e); window.Figure = null; } }
   if (figure && dressed !== JSON.stringify(who())) { dressed = JSON.stringify(who()); figure.setPerson(who()); }
   // the figure has the same forms and takes the same look
-  if (figure) Promise.resolve(figure.wear(fitting().map((p) => ({ id: p.id, form: p.form, color: p.color, stripes: p.stripes, print: p.print, cloth: p.cloth, weave: p.weave })))).catch((e) => console.error('figure', e));
+  if (figure) Promise.resolve(figure.wear(fitting().map((p) => ({ id: p.id, form: p.form, color: p.color, stripes: p.form === 'scarf' ? p.stripes?.map(([a, b, c]) => [hang(a), hang(b), c]) : p.stripes, print: p.print, cloth: p.cloth, weave: p.weave })))).catch((e) => console.error('figure', e));
   return !!figure;
 }
 function drawFit() {
@@ -166,11 +169,13 @@ function drawFit() {
   $('fits').replaceChildren(...FITS.map((f, i) => { const b = el('button', { label: 'Saved fit ' + (i + 1), 'aria-pressed': String(f === mine) }); b.dataset.fit = f.id; b.append(...flatPics(f.ids.map((id) => byId.get(id)), 56, 70, true).map((im) => { im.style.left = parseFloat(im.style.left) + 4 + 'px'; im.style.top = parseFloat(im.style.top) + 4 + 'px'; return im; })); return b; }));
   $('fits').scrollLeft = at; $('fits').hidden = !$('look').hidden; drawLook();
 }
+// one piece per place; a shirt can hang open over a tee, but not go with a sweater
+const clash = (a, b) => a.cat === b.cat || [a, b].some((p) => p.cat === 'shirt') && [a, b].some((p) => p.type === 'knit' || p.form === 'polo');
 function putOn(ids, whole) {
   figure?.turnTo?.(0); // face the front to show what is new
   if (whole) S.fit = [...ids];
-  else for (const id of ids) { const cat = byId.get(id).cat; S.fit = [...worn().filter((i) => byId.get(i).cat !== cat), id]; }
-  S.fit.sort((a, b) => ['hat', 'glasses', 'outer', 'top', 'bottom', 'socks', 'shoes', 'bag'].indexOf(byId.get(a).cat) - ['hat', 'glasses', 'outer', 'top', 'bottom', 'socks', 'shoes', 'bag'].indexOf(byId.get(b).cat));
+  else for (const id of ids) S.fit = [...worn().filter((i) => !clash(byId.get(i), byId.get(id))), id];
+  S.fit.sort((a, b) => ORDER.indexOf(byId.get(a).cat) - ORDER.indexOf(byId.get(b).cat));
   changedFit();
 }
 function takeOff(id) { S.fit = S.fit.filter((i) => i !== id); changedFit(); }
@@ -183,7 +188,7 @@ async function like(mine) {
 }
 function shuffle() {
   const own = P.filter((p) => !p.archived), any = (c) => { const l = own.filter((p) => p.cat === c); return l[Math.floor(Math.random() * l.length)]?.id; };
-  putOn(['top', 'bottom', 'shoes', ...['outer', 'hat', 'glasses', 'socks', 'bag'].filter(() => Math.random() < 0.4)].map(any).filter(Boolean), true);
+  putOn([Math.random() < 0.8 ? 'top' : 'shirt', 'bottom', 'shoes', ...['outer', 'neck', 'hat', 'glasses', 'socks', 'bag'].filter(() => Math.random() < 0.4)].map(any).filter(Boolean), true);
 }
 
 /* ---------- drag: hold a piece, or pull a saved fit, and drop it on the figure ---------- */
