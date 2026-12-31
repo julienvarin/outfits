@@ -60,15 +60,16 @@ const SKIN = ['#f3d3bd', '#e6b896', '#d9a47e', '#c08860', '#9a6642', '#6f452c', 
 const me = () => saved.me?.me || {};
 const who = () => me().person || (seeded() ? null : {});
 const saveMe = (d) => save(() => store.put('me', 'me', { ...me(), ...d }));
+const darker = (hex) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.55).toString(16).padStart(2, '0')).join('');
 const lighter = (hex) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.78 + 50).toString(16).padStart(2, '0')).join('');
 function drawLook() {
   const box = $('look'); if (box.hidden || !window.Figure?.LOOKS) return;
   const p = Figure.personOf(who()), set = (k) => (v) => saveMe({ person: { ...p, [k]: v } });
-  const words = (k) => el('div', { className: 'row words' }, ...Figure.LOOKS[k].map((v) => el('button', { 'aria-pressed': String(p[k] === v), onclick: () => set(k)(v) }, v === 'none' ? { hair: 'No hair', beard: 'No beard', glasses: 'No glasses', tattoos: 'No tattoos', lines: 'No lines' }[k] : { short: k === 'beard' && 'Short beard', beard: 'Full beard', shadow: 'Just shaved', arms: 'Arm tattoos', soft: { lines: 'Soft lines', face: 'Soft face', body: 'Soft shape' }[k], classic: 'Classic face', straight: 'Straight shape', full: 'Full brows', thin: 'Thin brows', bushy: 'Bushy brows' }[v] || cap(v.replace('-', ' ')))));
+  const words = (k) => el('div', { className: 'row words' }, ...Figure.LOOKS[k].map((v) => el('button', { 'aria-pressed': String(p[k] === v), onclick: () => set(k)(v) }, v === 'none' ? { hair: 'No hair', beard: 'No beard', glasses: 'No glasses', tattoos: 'No tattoos', lines: 'No lines' }[k] : { short: k === 'beard' && 'Short beard', beard: 'Full beard', shadow: 'Just shaved', arms: 'Arm tattoos', soft: { lines: 'Soft lines', face: 'Soft face', body: 'Soft shape' }[k], classic: 'Classic face', smile: 'Smile lines', straight: 'Straight shape', full: 'Full brows', thin: 'Thin brows', bushy: 'Bushy brows' }[v] || cap(v.replace('-', ' ')))));
   const dots = (k, list, label) => el('div', { className: 'row dots' }, ...[...new Set([p[k], ...list])].map((c) => el('button', { label: `${label} ${c}`, 'aria-pressed': String(p[k] === c), onclick: () => set(k)(c), html: `<i class="dot" style="--c:${c}"></i>` })));
-  // one colour, or a second one for the sides or the ends
-  const two = (t, on, d) => el('button', { 'aria-pressed': String(on), onclick: () => saveMe({ person: { ...p, sidesColor: null, tipsColor: null, ...d } }) }, t);
-  const sides = el('div', { className: 'row words' }, two('Even hair', !p.sidesColor && !p.tipsColor, {}), two('Grey sides', !!p.sidesColor, { sidesColor: p.sidesColor || '#aaa6a0' }), two('Lighter ends', !!p.tipsColor, { tipsColor: p.tipsColor || lighter(p.hairColor) }));
+  // one colour, or a second one for the sides, the ends or the roots
+  const two = (t, on, d) => el('button', { 'aria-pressed': String(on), onclick: () => saveMe({ person: { ...p, sidesColor: null, tipsColor: null, rootsColor: null, ...d } }) }, t);
+  const sides = el('div', { className: 'row words' }, two('Even hair', !p.sidesColor && !p.tipsColor && !p.rootsColor, {}), two('Grey sides', !!p.sidesColor, { sidesColor: p.sidesColor || '#aaa6a0' }), two('Lighter ends', !!p.tipsColor, { tipsColor: p.tipsColor || lighter(p.hairColor) }), two('Darker roots', !!p.rootsColor, { rootsColor: p.rootsColor || darker(p.hairColor) }));
   keepRows(box, () => box.replaceChildren(el('div', { className: 'row words' }, el('button', { className: 'go', onclick: () => $('face').click(), html: icon('photo') + 'Photo of my face' }), el('button', { onclick: async () => { await Account.signOut(); location.reload(); } }, 'Sign out')),
     words('body'), words('face'), words('hair'), dots('hairColor', HAIR, 'Hair'), sides, dots('skin', SKIN, 'Skin'), words('beard'), words('brows'), words('lines'), words('glasses'), words('tattoos')));
 }
