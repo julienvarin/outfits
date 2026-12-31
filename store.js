@@ -85,7 +85,7 @@ const openHere = async () => { const here = {}, old = Object.create(browserStore
 const addedHere = async () => Object.keys((await openHere()).here.pieces || {}).length;
 async function bringAlong(addedOnly) {
   const { here, old } = await openHere();
-  if (addedOnly) { // no changes or fits that belong to the clothes in data.js
+  if (addedOnly) { // no changes or fits that belong to clothes the page shipped with
     const has = (id) => id in here.pieces; here.edits = Object.fromEntries(Object.entries(here.edits).filter(([id]) => has(id))); here.fits = Object.fromEntries(Object.entries(here.fits).filter(([, f]) => f.ids?.every(has)));
   }
   const inline = async (part) => { const b = part && await old.ask('pictures', 'readonly', (s) => s.get(part.img)); return b ? { ...part, img: await cloudStore.upload(b) } : undefined; };

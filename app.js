@@ -23,7 +23,8 @@ const img = (src) => el('img', { src, alt: '', draggable: false });
 const saved = { pieces: {}, edits: {}, fits: {}, me: {} };
 // on the website everyone signs in first; on claude.ai, or without accounts, there is nobody to tell apart
 const gated = !!CLOUD.url && !window.claude?.use;
-// the clothes in data.js are Julien's: they show in Julien's own account only, never to someone who is signed out
+// a page can ship with clothes of its own (SEED and SEED_FITS, in a data.js); the website has none, everyone's are in their account
+const SHIPPED = typeof SEED === 'undefined' ? [] : SEED, SHIPPED_FITS = typeof SEED_FITS === 'undefined' ? [] : SEED_FITS;
 const seeded = () => !gated || !!Account.session && !!saved.me.me?.seed;
 const S = { filter: {}, open: null, editing: false, fit: [] };
 let store = null, P = [], byId = new Map(), FITS = [];
@@ -31,7 +32,7 @@ try { const s = JSON.parse(localStorage.wardrobe || '{}'); S.filter = s.filter |
 const remember = () => { try { localStorage.wardrobe = JSON.stringify({ filter: S.filter, fit: S.fit }); } catch {} };
 
 function rebuild() {
-  const seed = (seeded() ? SEED : []).map(([id, type, form, colour, brand, style, color, look]) => ({ id, type, form, colour, brand, style, color, ...look }));
+  const seed = (seeded() ? SHIPPED : []).filter(([id]) => !saved.pieces[id]).map(([id, type, form, colour, brand, style, color, look]) => ({ id, type, form, colour, brand, style, color, ...look }));
   const added = (store && (!gated || Account.session) ? Object.entries(saved.pieces) : []).sort((a, b) => b[1].at - a[1].at).map(([id, d]) => ({ ...unpackLook(d), id, added: true }));
   P = [...added, ...seed].map((p) => ({ ...p, ...saved.edits[p.id] })).filter((p) => SLOT[p.type]).map((p) => {
     const form = SHAPES[p.type].includes(p.form) ? p.form : SHAPES[p.type][0], colour = HEX[p.colour] ? p.colour : 'grey';
@@ -39,7 +40,7 @@ function rebuild() {
   });
   byId = new Map(P.map((p) => [p.id, p]));
   const own = Object.entries(saved.fits).filter(([, f]) => Array.isArray(f.ids)).sort((a, b) => b[1].at - a[1].at).map(([id, f]) => ({ id, ids: f.ids }));
-  FITS = [...own, ...(seeded() ? SEED_FITS : []).map((ids, i) => ({ id: 'photo' + i, ids })).filter((f) => !saved.fits[f.id]?.gone)].map((f) => ({ ...f, ids: f.ids.filter((i) => byId.has(i)) })).filter((f) => f.ids.length);
+  FITS = [...own, ...(seeded() ? SHIPPED_FITS : []).map((ids, i) => ({ id: 'photo' + i, ids })).filter((f) => !saved.fits[f.id])].map((f) => ({ ...f, ids: f.ids.filter((i) => byId.has(i)) })).filter((f) => f.ids.length);
 }
 const fitting = () => S.fit.map((i) => byId.get(i)).filter(Boolean);
 const worn = () => fitting().map((p) => p.id);
