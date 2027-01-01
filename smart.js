@@ -89,7 +89,7 @@ async function moveIn(ask) {
 const invite = new URLSearchParams(location.hash.slice(1)).get('invite');
 function askSignIn() {
   const joining = invite && !Account.session, field = (o) => el('input', { required: true, ...o }), msg = el('p', { role: 'status' });
-  const mail = field({ type: 'email', name: 'email', autocomplete: 'username', placeholder: 'Email', label: 'Email' }), pass = field({ type: 'password', name: 'password', minLength: 8, autocomplete: joining ? 'new-password' : 'current-password', placeholder: joining ? 'Choose a password' : 'Password', label: 'Password' });
+  const mail = field({ type: 'email', name: 'email', autocomplete: 'username', placeholder: 'Email', label: 'Email', value: joining ? '' : localStorage.mail || '' }), pass = field({ type: 'password', name: 'password', minLength: 8, autocomplete: joining ? 'new-password' : 'current-password', placeholder: joining ? 'Choose a password' : 'Password', label: 'Password' });
   const go = el('button', { className: 'go', type: 'submit' }, joining ? 'Open my wardrobe' : 'Sign in');
   const form = el('form', { onsubmit: async (e) => {
     e.preventDefault(); go.disabled = true; msg.textContent = '';

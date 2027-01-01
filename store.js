@@ -45,14 +45,18 @@ const Account = {
     if (res.ok && raw) return res; const text = await res.text(); let d = null; try { d = text ? JSON.parse(text) : null; } catch {}
     if (!res.ok) throw Object.assign(new Error(d?.error_description || d?.msg || d?.error || d?.message || 'HTTP ' + res.status), { status: res.status, told: typeof d?.error === 'string' && path.startsWith('/functions') }); return d;
   },
-  async signIn(email, password) { this.keep(await this.ask('/auth/v1/token?grant_type=password', { body: { email, password } })); },
+  async signIn(email, password) { this.keep(await this.ask('/auth/v1/token?grant_type=password', { body: { email, password } })); try { localStorage.mail = email; } catch {} },
   join(code, email, password) { return this.ask('/functions/v1/wardrobe', { body: { do: 'join', code, email, password } }); },
-  signOut() { const a = this.session?.access; this.keep(null); if (a) return this.ask('/auth/v1/logout?scope=local', { headers: { Authorization: 'Bearer ' + a } }).catch(() => {}); },
+  signOut() { const a = this.session?.access; this.keep(null); localStorage.removeItem('mail'); if (a) return this.ask('/auth/v1/logout?scope=local', { headers: { Authorization: 'Bearer ' + a } }).catch(() => {}); },
   // one refresh at a time, also between tabs: a used refresh token does not work twice
   refresh() { return this.busy ||= (navigator.locks ? navigator.locks.request('account', () => this.renew()) : this.renew()).finally(() => { this.busy = null; }); },
-  async renew() {
+  async renew(again) {
     const now = JSON.parse(localStorage.account || 'null'); if (now && now.access !== this.session.access) { this.session = now; return; }
-    try { this.keep(await this.ask('/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: this.session.refresh } })); } catch (e) { if (e.status === 400 || e.status === 401) { this.keep(null); location.reload(); } throw e; }
+    try { this.keep(await this.ask('/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: this.session.refresh } })); } catch (e) {
+      if (e.status !== 400 && e.status !== 401) throw e; // no connection or a busy server never signs anyone out
+      if (!again) { await new Promise((ok) => setTimeout(ok, 1500)); return this.renew(true); } // one refusal can be a hiccup, two are an answer
+      this.keep(null); location.reload(); throw e;
+    }
   },
   async mine(path, o = {}, again) {
     if (this.session.until < Date.now() + 60000) await this.refresh();
