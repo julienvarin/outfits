@@ -7,7 +7,8 @@ Run it: `python3 -m http.server 8000`, then open http://localhost:8000.
 - `app.js`: grid, filters, fits, dragging, adding photos.
 - `store.js`: where things are saved. In this browser for now; a database would be another object with the same four functions.
 - `cut.js`: finds the clothes in a photo and removes the background, on the device. Uses the model in `model/` (SegFormer B2 clothes, run with ONNX Runtime Web).
-- `forms/` and `forms.js`: one fixed shape per type and fit (t-shirt, long sleeve, slim, normal and baggy trousers, and so on). Each picture holds only light and folds.
+- `forms/` and `forms.js`: one fixed shape per type and fit (t-shirt, long sleeve, slim, normal and baggy trousers, and so on). Each picture holds only light and folds; most are drawn with FLUX.2 klein (Apache 2.0) from `tools/shapes/prompts.json`, then cut out by `tools/shapes/cutnew.py`.
+- `words.js`: French and English.
 - `paint.js`: lays a piece's look (colour, stripes, pattern, print) on its shape.
 - Everyone's clothes are in their own account, none are in this repository. A page can ship with some: a `data.js` with `SEED` and `SEED_FITS`, loaded before `app.js`.
 - `icons/`: the clothing types, rendered from `tools/icons/models.html`.
