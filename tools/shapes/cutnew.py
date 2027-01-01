@@ -32,7 +32,11 @@ def cut(k,seed='1',src=None,holes=250,lo=None,out='/home/user/w/new/forms',sprea
         def poly(p):
             q=Image.new('L',(w,h));ImageDraw.Draw(q).polygon([tuple(z) for z in p],fill=1);return np.asarray(q)>0
         fg&=~poly([[0,Z['under'][0][1]]]+Z['under']+[[w,Z['under'][-1][1]],[w,h],[0,h]]);
-        if 'sole' in Z:part=poly(Z['sole']+Z['under'][::-1]);fg|=part
+        if 'floor' in Z:fg&=~((np.arange(h)[:,None]>Z['floor'][0])&(L>Z['floor'][1]))   # a shadow that touches the lugs
+        if 'sole' in Z:
+            part=poly(Z['sole']+Z['under'][::-1])
+            if Z.get('own'):part&=fg
+            else:fg|=part
         lb,m=nd.label(fg);sz=nd.sum(fg,lb,range(1,m+1));fg=lb==1+np.argmax(sz)
     laces=None
     if Z and 'laces' in Z:laces=np.any([poly(q) for q in Z['laces']],0);laces=nd.binary_opening(laces&(L>150),iterations=1);f0=nd.binary_fill_holes(fg|laces);laces=nd.binary_propagation(laces,mask=laces|(f0&~fg)|(nd.binary_dilation(laces,iterations=2)&f0&(L>238)));laces=(G(laces.astype('f4'),1.6)>.5)&f0;fg=f0
@@ -46,12 +50,15 @@ def cut(k,seed='1',src=None,holes=250,lo=None,out='/home/user/w/new/forms',sprea
     if part is not None:q=part&ok;s=np.where(part,np.clip((s-np.median(s[q]))*(.8 if k!='sneakers' else 2),-.9,.3)-.02,s)
     if Z and 'wipe' in Z:   # lettering moulded in the sole
         W=poly(Z['wipe']);L=np.where(W,np.clip(L,205,255),L);L=np.where(W,G(L,5),L)
+    if Z and laces is None:no=np.zeros((h,w),bool)
+    else:no=laces
     if Z and Z.get('calm'):   # mesh without glitter, a sole in one dark material, laces with a little shade of their own
-        up=ok&~part&~laces;m0=up.astype('f4');lo=G(s*m0,2.2)/np.maximum(G(m0,2.2),.02);s=np.where(up,(lo-np.median(lo[up]))*.8+(s-lo)*.3,s)
-        pm=part.astype('f4');ls=np.log(np.maximum(L,8));pl=G(ls*pm,7)/np.maximum(G(pm,7),.02);s=np.where(part,np.clip(.3*(ls-pl),-.3,.12)+np.where(G((L>120)*pm,1)>.5,.16,-.08),s);s=np.where(laces,np.clip(np.log(np.maximum(L,90)/250),-.4,.0)*1.1,s)
+        up=ok&~part&~no;m0=up.astype('f4');lo=G(s*m0,2.2)/np.maximum(G(m0,2.2),.02);s=np.where(up,(lo-np.median(lo[up]))*.8+(s-lo)*.3,s)
+        pm=part.astype('f4');ls=np.log(np.maximum(L,8));pl=G(ls*pm,7)/np.maximum(G(pm,7),.02);s=np.where(part,np.clip(.3*(ls-pl),-.3,.12)+np.where(G((L>120)*pm,1)>.5,.16,-.08),s);s=np.where(no,np.clip(np.log(np.maximum(L,90)/250),-.4,.0)*1.1,s)
     tan=(a[...,0]-a[...,2]>22)&fg if k=='heels' else None
     s=np.where(s>.3,.3+(s-.3)*.5,s);v=(np.exp(np.clip(s,-1.9,.5))*150).clip(0,255)
     al=al*255
+    if Z and Z.get('flip'):v,al,part=[q[:,::-1] for q in(v,al,part)]
     if k in LEVEL:v,al=level(v,al)
     full=np.zeros((h,w,4),'f4')
     for M,c in((part,Z and Z.get('color') or '#2a2c33'),(tan,'#c79a75'),(laces,'#ece9e4')):
@@ -60,7 +67,7 @@ def cut(k,seed='1',src=None,holes=250,lo=None,out='/home/user/w/new/forms',sprea
     if k=='shorts':   # shorter legs: the part below the crotch takes half its height
         m=al>128;c=w//2;cols=m[:,int(w*.3):int(w*.7)];rows=np.where(cols.any(1))[0];y1=rows[-1];y0=next(y for y in range(int((rows[0]+y1)/2),y1) if not cols[y].all());y0+=4;n=int((y1-y0)*.5)
         im=lambda z:np.vstack([z[:y0],np.asarray(Image.fromarray(z[y0:y1+6].astype('f4'),'F').resize((w,n),Image.LANCZOS)),np.zeros((h,w),'f4')])[:h];v,al=im(v),im(al).clip(0,255)
-    o=Image.fromarray(np.dstack([v,v,v,al]).astype('u1'),'RGBA');box=o.getchannel('A').point(lambda q:255*(q>30)).getbbox();o=o.crop(box);wide=1.1 if k=='trousers-baggy' else 1;o=o.resize((round(o.width*wide),o.height),Image.LANCZOS);f=min(760/o.width,1040/o.height)
+    o=Image.fromarray(np.dstack([v,v,v,al]).astype('u1'),'RGBA');box=o.getchannel('A').point(lambda q:255*(q>30)).getbbox();o=o.crop(box);wide={'trousers-baggy':1.1,'sneakers':1.08}.get(k,1);o=o.resize((round(o.width*wide),o.height),Image.LANCZOS);f=min(760/o.width,1040/o.height)
     o=o.resize((round(o.width*f),round(o.height*f)),Image.LANCZOS)
     if k in ERASE:
         from PIL import ImageDraw

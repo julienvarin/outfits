@@ -14,7 +14,7 @@ const reply = (status: number, body: unknown) => new Response(JSON.stringify(bod
 const FORMS: Record<string, string[]> = {
   tee: ['tee', 'tee-boxy', 'tank', 'long', 'polo'], shirt: ['shirt', 'shirt-short'], knit: ['sweat', 'hoodie', 'knit-polo', 'fleece', 'cardigan'], jacket: ['jacket', 'chore', 'rain', 'sherpa', 'coat'],
   trousers: ['trousers', 'trousers-slim', 'leggings', 'trousers-baggy', 'cargo'], jeans: ['trousers', 'trousers-slim', 'trousers-baggy'], shorts: ['shorts', 'shorts-long'], skirt: ['skirt', 'skirt-long'], dress: ['dress', 'dress-tee', 'dress-sleeves', 'dress-long', 'dress-long-tee', 'dress-long-sleeves'],
-  shoes: ['sneakers', 'boots', 'hikers', 'loafers', 'clogs', 'sandals', 'heels'], socks: ['socks'], hat: ['beanie', 'cap', 'trapper'], scarf: ['scarf'], glasses: ['glasses'], bag: ['bag', 'tote', 'backpack'],
+  shoes: ['sneakers', 'sneakers-classic', 'boots', 'hikers', 'loafers', 'clogs', 'sandals', 'heels'], socks: ['socks'], hat: ['beanie', 'cap', 'trapper'], scarf: ['scarf'], glasses: ['glasses'], bag: ['bag', 'tote', 'backpack'],
 };
 const COLOURS = ['white', 'beige', 'yellow', 'brown', 'burgundy', 'red', 'pink', 'purple', 'navy', 'blue', 'sky', 'green', 'olive', 'grey', 'black'];
 const one = (list: string[]) => ({ type: 'string', enum: list });
@@ -35,7 +35,7 @@ For each garment:
   jacket: jacket (short), chore (longer, with buttons), rain (hooded shell), sherpa (pile fleece with a full zip), coat (a coat that ends well below the hips, such as a wool overcoat or a trench).
   trousers: trousers (straight), trousers-slim, leggings (tight, running tights), trousers-baggy, cargo. jeans: trousers, trousers-slim, trousers-baggy. shorts: shorts (above the knee), shorts-long. skirt: skirt (to the knee), skirt-long (below it).
   dress: to the knee, dress (no sleeves or thin straps), dress-tee (short sleeves), dress-sleeves (long or three-quarter sleeves); below the knee, dress-long, dress-long-tee, dress-long-sleeves, with the same sleeves. A dress is one piece from the shoulders or chest down past the hips, with or without sleeves: never list it as a top, or as a top and a skirt.
-  shoes: sneakers, boots (anything above the ankle, hiking boots too), hikers (low trail or hiking shoes, Salomon style), loafers, clogs, sandals (flat), heels (pumps and any shoe or sandal with a raised heel). scarf: scarf. socks: socks. hat: beanie, cap, trapper. glasses: glasses. bag: bag (handbag), tote (flat, open, with two handles), backpack.
+  shoes: sneakers (running, trail running and other sporty low shoes in mesh, with a sculpted sole; the usual choice), sneakers-classic (plain low leather or canvas sneaker on a flat sole, such as an Air Force 1 or a Stan Smith), boots (anything above the ankle, hiking boots too), hikers (low hiking or approach shoe, sturdy, often suede, with a rubber toe cap and rope laces), loafers, clogs, sandals (flat), heels (pumps and any shoe or sandal with a raised heel). scarf: scarf. socks: socks. hat: beanie, cap, trapper. glasses: glasses. bag: bag (handbag), tote (flat, open, with two handles), backpack.
 - colour: the group of its main colour. color: the exact main colour of the cloth as #rrggbb, read away from shadows and prints.
 - pattern: plain, stripes (even bands across the whole garment), print (a drawing, logo or text in one place), allover (checks, florals, a repeated motif). A label at the collar or a tiny logo still counts as plain.
 - brand: only if its name or logo can be read in the photo, otherwise an empty string. Don't guess.

@@ -14,7 +14,7 @@ const slotOf = (p) => p.form === 'cardigan' ? 'outer' : SLOT[p.type]; // a cardi
 const ORDER = ['hat', 'glasses', 'neck', 'outer', 'shirt', 'top', 'dress', 'bottom', 'socks', 'shoes', 'bag'];
 // clothing type -> its forms, the first one is the usual one. Jeans share the trousers' shapes.
 const SHAPES = Object.keys(SLOT).reduce((m, t) => ({ ...m, [t]: Object.keys(FORMS).filter((f) => FORMS[f].type === (t === 'jeans' ? 'trousers' : t) && !(t === 'jeans' && ['cargo', 'leggings'].includes(f))) }), {});
-const FORM_NAMES = { tee: 'T-shirt', 'tee-boxy': 'Boxy t-shirt', tank: 'Tank top', long: 'Long sleeve', sweat: 'Sweatshirt', 'knit-polo': 'Knit polo', hikers: 'Trail shoes', chore: 'Long jacket', rain: 'Rain jacket', trousers: 'Normal', 'trousers-slim': 'Slim', 'trousers-baggy': 'Baggy', shorts: 'Short', 'shorts-long': 'Long', dress: 'Short, no sleeves', 'dress-tee': 'Short, short sleeves', 'dress-sleeves': 'Short, long sleeves', 'dress-long': 'Long, no sleeves', 'dress-long-tee': 'Long, short sleeves', 'dress-long-sleeves': 'Long, long sleeves', coat: 'Long coat', skirt: 'Short', 'skirt-long': 'Long', bag: 'Handbag' };
+const FORM_NAMES = { tee: 'T-shirt', 'tee-boxy': 'Boxy t-shirt', tank: 'Tank top', long: 'Long sleeve', sweat: 'Sweatshirt', 'knit-polo': 'Knit polo', hikers: 'Trail shoes', 'sneakers-classic': 'Classic sneakers', chore: 'Long jacket', rain: 'Rain jacket', trousers: 'Normal', 'trousers-slim': 'Slim', 'trousers-baggy': 'Baggy', shorts: 'Short', 'shorts-long': 'Long', dress: 'Short, no sleeves', 'dress-tee': 'Short, short sleeves', 'dress-sleeves': 'Short, long sleeves', 'dress-long': 'Long, no sleeves', 'dress-long-tee': 'Long, short sleeves', 'dress-long-sleeves': 'Long, long sleeves', coat: 'Long coat', skirt: 'Short', 'skirt-long': 'Long', bag: 'Handbag' };
 const formName = (f) => FORM_NAMES[f] || cap(f.replace('-', ' '));
 const TYPES = Object.keys(SLOT), STYLES = ['Casual', 'Sport', 'Formal'];
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -132,9 +132,12 @@ const dotRow = (now, pick, list = Object.keys(HEX)) => el('div', { className: 'r
 function keepRows(box, draw) { const at = [...box.querySelectorAll('.row')].map((r) => r.scrollLeft); draw(); box.querySelectorAll('.row').forEach((r, i) => { r.scrollLeft = at[i] || 0; }); }
 function editor(p) {
   const change = (d) => save(() => store.put('edits', p.id, { ...saved.edits[p.id], ...d }));
+  // a piece shown as its own picture turns into a drawn one when its type, shape or colour is changed; its first shape brings the picture back
+  const first = saved.pieces[p.id], plain = p.print?.own ? { print: null, parts: null } : {};
+  const reshape = (form) => { if (!first?.print?.own || form !== first.form) return change({ form, ...plain }); const { type, form: f, colour, color, print, parts, cloth, ...rest } = saved.edits[p.id] || {}; return save(() => store.put('edits', p.id, rest)); };
   const brand = el('input', { id: 'brand', value: p.brand || '', placeholder: 'Brand', label: 'Brand', maxLength: 40, onchange: (e) => change({ brand: e.target.value.trim() }) });
   const boxed = el('button', { label: p.archived ? 'Back to wardrobe' : 'Put in the archive', html: icon('box', p.archived), onclick: () => { passOn(p); change({ archived: !p.archived }).then((ok) => ok && say(p.archived ? 'Back' : 'Archived', () => store.put('edits', p.id, { ...saved.edits[p.id], archived: !!p.archived }))); } });
-  return el('div', { className: 'edit' }, typeRow(p.type, (type) => change({ type, form: SHAPES[type][0] })), shapeRow(p, (form) => change({ form })), dotRow(p.colour, (colour) => change({ colour, color: HEX[colour], cloth: null })),
+  return el('div', { className: 'edit' }, typeRow(p.type, (type) => change({ type, form: SHAPES[type][0], ...plain })), shapeRow(p, reshape), dotRow(p.colour, (colour) => change({ colour, color: HEX[colour], cloth: null, ...plain })),
     el('div', { className: 'row words' }, ...STYLES.map((s) => el('button', { 'aria-pressed': String(p.style === s), onclick: () => change({ style: s }) }, s))), el('div', { className: 'row last' }, brand, boxed));
 }
 
@@ -181,7 +184,7 @@ function showFigure() {
   if (!figure && window.Figure) { try { figure = Figure.create($('figure'), { person: who() }); dressed = JSON.stringify(who()); } catch (e) { console.error('figure', e); window.Figure = null; } }
   if (figure && dressed !== JSON.stringify(who())) { dressed = JSON.stringify(who()); figure.setPerson(who()); }
   // the figure has the same forms and takes the same look
-  if (figure) Promise.resolve(figure.wear(fitting().map((p) => ({ id: p.id, form: p.form, color: p.color, stripes: p.form === 'scarf' ? p.stripes?.map(([a, b, c]) => [hang(a), hang(b), c]) : p.stripes, print: p.print, cloth: p.cloth, weave: p.weave })))).catch((e) => console.error('figure', e));
+  if (figure) Promise.resolve(figure.wear(fitting().map((p) => ({ id: p.id, form: p.form, color: p.color, stripes: p.form === 'scarf' ? p.stripes?.map(([a, b, c]) => [hang(a), hang(b), c]) : p.stripes, print: p.print?.own ? null : p.print, cloth: p.cloth, weave: p.weave, parts: p.parts })))).catch((e) => console.error('figure', e));
   return !!figure;
 }
 function drawFit() {
