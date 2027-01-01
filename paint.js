@@ -13,7 +13,7 @@ const Paint = (() => {
   const out = (x) => OUT[Math.min(4095, ROLL[Math.min(2047, (x * 1024) | 0)] * 4095) | 0];
   async function shape(form, big) {
     const key = form + (big ? '' : '/s');
-    if (!shapes.has(key)) shapes.set(key, load(`forms/${big ? '' : 's/'}${form}.webp?4`));
+    if (!shapes.has(key)) shapes.set(key, load(`forms/${big ? '' : 's/'}${form}.webp?5`));
     return shapes.get(key);
   }
   function bands(g, list, W, H, from = 0) { for (const [a, b, c] of list) { g.fillStyle = c; g.fillRect(-W, a * H - from, W * 3, Math.max(1, (b - a) * H + 0.4)); } }
@@ -26,7 +26,7 @@ const Paint = (() => {
       const F = FORMS[p.form], im = await load(p.print.img), k = Math.min(1, size / Math.max(F.w, F.h)), W = Math.round(F.w * k), H = Math.round(F.h * k), z = Math.min(W / im.width, H / im.height), [c, g] = sheet(W, H);
       g.imageSmoothingQuality = 'high'; g.drawImage(im, (W - im.width * z) / 2, (H - im.height * z) / 2, im.width * z, im.height * z); return c;
     }
-    const F = FORMS[p.form], big = size > 270, [im, parts, cloth, print] = await Promise.all([shape(p.form, big), F.parts && load(`forms/${p.form}-parts.webp?4`), p.cloth && load(p.cloth.img).catch(() => null), p.print && load(p.print.img).catch(() => null)]);
+    const F = FORMS[p.form], big = size > 270, [im, parts, cloth, print] = await Promise.all([shape(p.form, big), F.parts && load(`forms/${p.form}-parts.webp?5`), p.cloth && load(p.cloth.img).catch(() => null), p.print && load(p.print.img).catch(() => null)]);
     const k = Math.min(1, size / Math.max(im.width, im.height)), W = Math.max(1, Math.round(im.width * k)), H = Math.max(1, Math.round(im.height * k)), [c, g] = sheet(W, H), [, m] = sheet(W, H);
     m.imageSmoothingQuality = 'high'; m.drawImage(im, 0, 0, W, H); const S = m.getImageData(0, 0, W, H), s = S.data;
     g.imageSmoothingQuality = 'high'; g.fillStyle = p.color; g.fillRect(0, 0, W, H);

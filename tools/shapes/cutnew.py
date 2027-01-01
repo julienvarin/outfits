@@ -55,6 +55,7 @@ def cut(k,seed='1',src=None,holes=250,lo=None,out='/home/user/w/new/forms',sprea
     if Z and Z.get('calm'):   # mesh without glitter, a sole in one dark material, laces with a little shade of their own
         up=ok&~part&~no;m0=up.astype('f4');lo=G(s*m0,2.2)/np.maximum(G(m0,2.2),.02);s=np.where(up,(lo-np.median(lo[up]))*.8+(s-lo)*.3,s)
         pm=part.astype('f4');ls=np.log(np.maximum(L,8));pl=G(ls*pm,7)/np.maximum(G(pm,7),.02);s=np.where(part,np.clip(.3*(ls-pl),-.3,.12)+np.where(G((L>120)*pm,1)>.5,.16,-.08),s);s=np.where(no,np.clip(np.log(np.maximum(L,90)/250),-.4,.0)*1.1,s)
+    if Z and 'soft' in Z:s=np.where(part,s,np.where(s>-.6,s*Z['soft'][0],s+.6-.6*Z['soft'][0])+Z['soft'][1])   # smooth leather without a metal shine
     tan=(a[...,0]-a[...,2]>22)&fg if k=='heels' else None
     s=np.where(s>.3,.3+(s-.3)*.5,s);v=(np.exp(np.clip(s,-1.9,.5))*150).clip(0,255)
     al=al*255
