@@ -62,15 +62,16 @@ const who = () => me().person || (seeded() ? null : {});
 const saveMe = (d) => save(() => store.put('me', 'me', { ...me(), ...d }));
 const darker = (hex) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.55).toString(16).padStart(2, '0')).join('');
 const lighter = (hex) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.78 + 50).toString(16).padStart(2, '0')).join('');
+const HAIRS = { short: ['Short hair', 'Cheveux courts'], wavy: ['Wavy', 'Ondulés'], receding: ['Receding', 'Dégarnis'], lob: ['Lob', 'Carré long'], curls: ['Curls', 'Boucles'], messy: ['Messy', 'En bataille'], curly: ['Curly', 'Bouclés'], afro: ['Afro', 'Afro'], bun: ['Bun', 'Chignon'], ponytail: ['Ponytail', 'Queue de cheval'], slick: ['Slick', 'Plaqués'], bob: ['Bob', 'Carré'], 'bob-fringe': ['Bob fringe', 'Carré à frange'], long: ['Long hair', 'Cheveux longs'], 'long-fringe': ['Long fringe', 'Longs à frange'] };
 function drawLook() {
   const box = $('look'); if (box.hidden || !window.Figure?.LOOKS) return;
   const p = Figure.personOf(who()), set = (k) => (v) => saveMe({ person: { ...p, [k]: v } });
-  const words = (k) => el('div', { className: 'row words' }, ...Figure.LOOKS[k].map((v) => el('button', { 'aria-pressed': String(p[k] === v), onclick: () => set(k)(v) }, v === 'none' ? { hair: 'No hair', beard: 'No beard', glasses: 'No glasses', tattoos: 'No tattoos', lines: 'No lines' }[k] : { short: k === 'beard' && 'Short beard', beard: 'Full beard', shadow: 'Just shaved', arms: 'Arm tattoos', soft: { lines: 'Soft lines', face: 'Soft face', body: 'Soft shape' }[k], classic: 'Classic face', smile: 'Smile lines', straight: 'Straight shape', full: 'Full brows', thin: 'Thin brows', bushy: 'Bushy brows' }[v] || cap(v.replace('-', ' ')))));
-  const dots = (k, list, label) => el('div', { className: 'row dots' }, ...[...new Set([p[k], ...list])].map((c) => el('button', { label: `${label} ${c}`, 'aria-pressed': String(p[k] === c), onclick: () => set(k)(c), html: `<i class="dot" style="--c:${c}"></i>` })));
+  const words = (k) => el('div', { className: 'row words' }, ...Figure.LOOKS[k].map((v) => el('button', { 'aria-pressed': String(p[k] === v), onclick: () => set(k)(v) }, v === 'none' ? { hair: 'No hair', beard: 'No beard', glasses: 'No glasses', tattoos: 'No tattoos', lines: 'No lines' }[k] : { short: k === 'beard' && 'Short beard', beard: 'Full beard', shadow: 'Just shaved', arms: 'Arm tattoos', soft: { lines: 'Soft lines', face: 'Soft face', body: 'Soft shape' }[k], classic: 'Classic face', smile: 'Smile lines', straight: 'Straight shape', full: 'Full brows', thin: 'Thin brows', bushy: 'Bushy brows' }[v] || (k === 'hair' ? HAIRS[v] : null)?.[speaks() === 'fr' ? 1 : 0] || cap(v.replace('-', ' ')))));
+  const dots = (k, list, label) => el('div', { className: 'row dots' }, ...[...new Set([p[k], ...list])].map((c) => el('button', { label: `${tr(label)} ${c}`, 'aria-pressed': String(p[k] === c), onclick: () => set(k)(c), html: `<i class="dot" style="--c:${c}"></i>` })));
   // one colour, or a second one for the sides, the ends or the roots
   const two = (t, on, d) => el('button', { 'aria-pressed': String(on), onclick: () => saveMe({ person: { ...p, sidesColor: null, tipsColor: null, rootsColor: null, ...d } }) }, t);
   const sides = el('div', { className: 'row words' }, two('Even hair', !p.sidesColor && !p.tipsColor && !p.rootsColor, {}), two('Grey sides', !!p.sidesColor, { sidesColor: p.sidesColor || '#aaa6a0' }), two('Lighter ends', !!p.tipsColor, { tipsColor: p.tipsColor || lighter(p.hairColor) }), two('Darker roots', !!p.rootsColor, { rootsColor: p.rootsColor || darker(p.hairColor) }));
-  keepRows(box, () => box.replaceChildren(el('div', { className: 'row words' }, el('button', { className: 'go', onclick: () => $('face').click(), html: icon('photo') + 'Photo of my face' }), el('button', { onclick: async () => { await Account.signOut(); location.reload(); } }, 'Sign out')),
+  keepRows(box, () => box.replaceChildren(el('div', { className: 'row words' }, el('button', { className: 'go', onclick: () => $('face').click(), html: icon('photo') + tr('Photo of my face') }), el('button', { onclick: async () => { await Account.signOut(); location.reload(); } }, 'Sign out')), el('div', { className: 'row words' }, ...langRow()),
     words('body'), words('face'), words('hair'), dots('hairColor', HAIR, 'Hair'), sides, dots('skin', SKIN, 'Skin'), words('beard'), words('brows'), words('lines'), words('glasses'), words('tattoos')));
 }
 $('face').onchange = async (e) => {
@@ -92,13 +93,12 @@ function askSignIn() {
   const go = el('button', { className: 'go', type: 'submit' }, joining ? 'Open my wardrobe' : 'Sign in');
   const form = el('form', { onsubmit: async (e) => {
     e.preventDefault(); go.disabled = true; msg.textContent = '';
-    try { if (joining) await Account.join(invite, mail.value.trim(), pass.value); await Account.signIn(mail.value.trim(), pass.value); await moveIn((n) => new Promise((ok) => form.replaceChildren(img('icons/tee.webp'), el('p', {}, `Add the ${n} clothes saved on this device to your wardrobe?`), el('button', { className: 'go', type: 'button', onclick: () => ok(true) }, 'Yes, they are mine'), el('button', { type: 'button', onclick: () => ok(false) }, 'No')))); history.replaceState(null, '', location.pathname); location.reload(); }
-    catch (x) { console.error('sign in', x); msg.textContent = x.told ? x.message : x.status === 400 ? 'Wrong email or password. Forgot it? Ask for a new invite link.' : 'Did not work. Try again.'; go.disabled = false; }
-  } }, img('icons/tee.webp'), mail, pass, go, msg);
+    try { if (joining) await Account.join(invite, mail.value.trim(), pass.value); await Account.signIn(mail.value.trim(), pass.value); await moveIn((n) => new Promise((ok) => form.replaceChildren(img('icons/tee.webp'), el('p', {}, 'Add the clothes saved on this device to your wardrobe?'), el('button', { className: 'go', type: 'button', onclick: () => ok(true) }, 'Yes, they are mine'), el('button', { type: 'button', onclick: () => ok(false) }, 'No')))); history.replaceState(null, '', location.pathname); location.reload(); }
+    catch (x) { console.error('sign in', x); msg.textContent = tr(x.told ? x.message : x.status === 400 ? 'Wrong email or password. Forgot it? Ask for a new invite link.' : 'Did not work. Try again.'); go.disabled = false; }
+  } }, img('icons/tee.webp'), mail, pass, go, msg, el('div', { className: 'row words' }, ...langRow()));
   $('sign').replaceChildren(form); $('sign').hidden = false;
 }
 function showMe() { $('more').hidden = true; $('look').hidden = false; showFit(true); drawFit(); }
 if (gated) {
-  $('more').append(el('button', { html: icon('face') + 'Me', onclick: showMe }));
   if (!Account.session) askSignIn();
 }

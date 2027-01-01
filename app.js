@@ -3,7 +3,7 @@ const PATHS = {
   sliders: 'M4 8h9M19 8h1M4 16h1M11 16h9M16 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM8 13.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z',
   person: 'M12 3.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM5.5 21v-2.5a6.5 6.5 0 0 1 13 0V21', plus: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6L6 18', tick: 'M5.5 12.5l4 4 9-9.5',
   heart: 'M12 20C5 15 3 11.5 3 8.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 9 1.5C21 11.5 19 15 12 20Z', shuffle: 'M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3',
-  dots: 'M5.5 12h.01M12 12h.01M18.5 12h.01', box: 'M4 9h16v11H4zM3 4h18v5H3zM10 13h4', photo: 'M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 9h.01', paste: 'M8 5H5.5v15.5h13V5H16M9 3.5h6v3.5H9zM9 12h6M9 16h4', face: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17ZM9 10v.5M15 10v.5M8.8 14.2c1.8 2 4.6 2 6.4 0',
+  pencil: 'M4.5 19.5l1-4.5L16 4.5l3.5 3.5L9 18.5zM13.5 7l3.5 3.5', left: 'M14.5 5l-7 7 7 7', right: 'M9.5 5l7 7-7 7', box: 'M4 9h16v11H4zM3 4h18v5H3zM10 13h4', photo: 'M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 9h.01', paste: 'M8 5H5.5v15.5h13V5H16M9 3.5h6v3.5H9zM9 12h6M9 16h4', face: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17ZM9 10v.5M15 10v.5M8.8 14.2c1.8 2 4.6 2 6.4 0',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
 };
 const icon = (name, full) => `<svg aria-hidden="true" viewBox="0 0 24 24"${full ? ' class="full"' : ''}><path d="${PATHS[name]}"/></svg>`;
@@ -15,11 +15,13 @@ const ORDER = ['hat', 'glasses', 'neck', 'outer', 'shirt', 'top', 'dress', 'bott
 // clothing type -> its forms, the first one is the usual one. Jeans share the trousers' shapes.
 const SHAPES = Object.keys(SLOT).reduce((m, t) => ({ ...m, [t]: Object.keys(FORMS).filter((f) => FORMS[f].type === (t === 'jeans' ? 'trousers' : t) && !(t === 'jeans' && ['cargo', 'leggings'].includes(f))) }), {});
 const FORM_NAMES = { tee: 'T-shirt', 'tee-boxy': 'Boxy t-shirt', tank: 'Tank top', long: 'Long sleeve', sweat: 'Sweatshirt', 'knit-polo': 'Knit polo', chore: 'Long jacket', rain: 'Rain jacket', trousers: 'Normal', 'trousers-slim': 'Slim', 'trousers-baggy': 'Baggy', shorts: 'Short', 'shorts-long': 'Long', dress: 'Short, no sleeves', 'dress-tee': 'Short, short sleeves', 'dress-sleeves': 'Short, long sleeves', 'dress-long': 'Long, no sleeves', 'dress-long-tee': 'Long, short sleeves', 'dress-long-sleeves': 'Long, long sleeves', coat: 'Long coat', skirt: 'Short', 'skirt-long': 'Long', bag: 'Handbag' };
-const formName = (f) => FORM_NAMES[f] || cap(f);
+const formName = (f) => FORM_NAMES[f] || cap(f.replace('-', ' '));
 const TYPES = Object.keys(SLOT), STYLES = ['Casual', 'Sport', 'Formal'];
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const hovers = matchMedia('(hover: hover) and (pointer: fine)').matches; // with a mouse the icons say their name
-const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); if (tag === 'button') e.type = 'button'; for (const [k, v] of Object.entries(props)) k === 'html' ? e.innerHTML = v : k === 'label' ? (e.setAttribute('aria-label', v), hovers && tag === 'button' && (e.title = v)) : k in e ? e[k] = v : e.setAttribute(k, v); e.append(...kids.filter(Boolean)); return e; };
+// every text a page part is given is said in the chosen language; what a person typed is passed as raw()
+const raw = (t) => document.createTextNode(t);
+const el = (tag, props = {}, ...kids) => { if (props.placeholder) props.placeholder = tr(props.placeholder); if (props.label) props.label = tr(props.label); const e = document.createElement(tag); if (tag === 'button') e.type = 'button'; for (const [k, v] of Object.entries(props)) k === 'html' ? e.innerHTML = v : k === 'label' ? (e.setAttribute('aria-label', v), hovers && tag === 'button' && (e.title = v)) : k in e ? e[k] = v : e.setAttribute(k, v); e.append(...kids.filter(Boolean).map(tr)); return e; };
 const img = (src) => el('img', { src, alt: '', draggable: false });
 
 /* ---------- state ---------- */
@@ -37,9 +39,9 @@ const remember = () => { try { localStorage.wardrobe = JSON.stringify({ filter: 
 function rebuild() {
   const seed = (seeded() ? SHIPPED : []).filter(([id]) => !saved.pieces[id]).map(([id, type, form, colour, brand, style, color, look]) => ({ id, type, form, colour, brand, style, color, ...look }));
   const added = (store && (!gated || Account.session) ? Object.entries(saved.pieces) : []).sort((a, b) => b[1].at - a[1].at).map(([id, d]) => ({ ...unpackLook(d), id, added: true }));
-  P = [...added, ...seed].map((p) => ({ ...p, ...saved.edits[p.id] })).filter((p) => SLOT[p.type]).map((p) => {
+  P = [...added, ...seed].map((p) => ({ ...p, ...saved.edits[p.id] })).filter((p) => SLOT[p.type] && !p.gone).map((p) => {
     const form = SHAPES[p.type].includes(p.form) ? p.form : SHAPES[p.type][0], colour = HEX[p.colour] ? p.colour : 'grey';
-    return { ...p, form, colour, color: p.color || HEX[colour], cat: slotOf({ ...p, form }), w: FORMS[form].w, h: FORMS[form].h, name: [p.brand, p.colour, p.type].filter(Boolean).join(' ') };
+    return { ...p, form, colour, color: p.color || HEX[colour], cat: slotOf({ ...p, form }), w: FORMS[form].w, h: FORMS[form].h, name: speaks() === 'fr' ? [tr(cap(p.type)), tr(cap(p.colour)).toLowerCase(), p.brand].filter(Boolean).join(' ') : [p.brand, p.colour, p.type].filter(Boolean).join(' ') };
   });
   byId = new Map(P.map((p) => [p.id, p]));
   const own = Object.entries(saved.fits).filter(([, f]) => Array.isArray(f.ids)).sort((a, b) => b[1].at - a[1].at).map(([id, f]) => ({ id, ids: f.ids }));
@@ -49,7 +51,7 @@ const fitting = () => S.fit.map((i) => byId.get(i)).filter(Boolean);
 const worn = () => fitting().map((p) => p.id);
 const sameFit = (ids) => ids.length === worn().length && ids.every((i) => S.fit.includes(i));
 async function save(fn) { if (!store) return say('Still loading'), false; try { await fn(); return true; } catch (e) { console.error('save', e); say('Not saved. Try again.'); return false; } }
-let toastTimer; function say(t, undo) { $('toast').replaceChildren(t, ...(undo ? [el('button', { onclick: () => { $('toast').hidden = true; save(undo); } }, 'Undo')] : [])); $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, undo ? 6000 : 3000); }
+let toastTimer; function say(t, undo) { $('toast').replaceChildren(tr(t), ...(undo ? [el('button', { onclick: () => { $('toast').hidden = true; save(undo); } }, 'Undo')] : [])); $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, undo ? 6000 : 3000); }
 
 /* ---------- grid ---------- */
 let shown = [], cols = 10;
@@ -59,7 +61,7 @@ function drawGrid() {
   const wide = innerWidth >= 900, n = shown.length;
   cols = wide ? (n <= 12 ? 6 : n <= 40 ? 10 : 15) : n <= 9 ? 3 : n <= 40 ? 5 : n <= 70 ? 7 : 10;
   const g = $('grid'); g.style.setProperty('--cols', cols);
-  if (S.open && !shown.some((p) => p.id === S.open)) S.open = null;
+  if (S.open && !shown.some((p) => p.id === S.open)) S.open = shown.some((p) => p.id === S.next) ? S.next : null; S.next = null;
   g.replaceChildren(...shown.map((p) => { const b = el('button', { className: 'cell', label: p.name }, Paint.pic(p, cols <= 5 ? 400 : 200)); b.dataset.piece = p.id; return b; }));
   if (!n) g.append(!store ? el('div', { className: 'none', html: icon('box') }) : P.length ? el('div', { className: 'none' }, el('p', {}, 'Nothing here'), el('button', { onclick: showAll }, 'Show everything'))
     : el('div', { className: 'none first' }, el('button', { onclick: () => $('file').click() }, img('icons/tee.webp'), 'Add your first photo'), gated && !me().person && el('button', { className: 'small', onclick: showMe }, 'Make the figure look like me')));
@@ -73,12 +75,12 @@ function fold() {
 // opens a band under the tapped row and flies the picture from its cell into the middle
 function unfold(id, still) {
   const cell = cellOf(id), from = cell.getBoundingClientRect(), old = document.querySelector('.open');
-  const oldTop = old?.getBoundingClientRect().top, oldH = old?.offsetHeight || 0; const editing = S.editing && S.open === id; fold();
+  const oldTop = old?.getBoundingClientRect().top, oldH = old?.offsetHeight || 0; const editing = S.editing; fold();
   if (old && oldTop < from.top && !still) scrollBy(0, -oldH); // keep the row under the finger where it was
   S.open = id; S.editing = editing;
   const p = byId.get(id), i = shown.indexOf(p), last = Math.min(shown.length - 1, (Math.floor(i / cols) + 1) * cols - 1);
   const big = el('div', { className: 'big' }, Paint.pic(p, 900)); big.dataset.piece = id;
-  const band = el('div', { className: 'open' }, el('div', {}, big, facts(p), S.editing && editor(p)));
+  const band = el('div', { className: 'open' }, el('div', {}, el('div', { className: 'card' }, big, wear(p), bin(p), ...(hovers ? [[-1, 'left', 'Previous'], [1, 'right', 'Next']].map(([d, i, label]) => shown[shown.indexOf(p) + d] && el('button', { className: 'step ' + i, label, html: icon(i), onclick: () => turn(d) })) : [])), facts(p), S.editing && editor(p)));
   $('grid').children[last].after(band); $('grid').classList.add('has'); cell.classList.add('on');
   if (still) return band.classList.add('in');
   const start = cell.getBoundingClientRect();
@@ -94,13 +96,34 @@ function unfold(id, still) {
 }
 function facts(p) {
   const f = el('div', { className: 'facts' }), set = (k) => () => { S.filter = { [k]: p[k] }; fold(); filtered(); scrollTo(0, 0); };
-  const on = S.fit.includes(p.id);
-  f.append(el('button', { label: 'All ' + p.type, onclick: set('type') }, img(`icons/${p.type}.webp`)), el('button', { label: 'All ' + p.colour, onclick: set('colour'), html: `<i class="dot" style="--c:${HEX[p.colour]}"></i>` }));
-  if (p.brand) f.append(el('button', { className: 'word', onclick: set('brand') }, p.brand));
+  f.append(el('button', { label: tr('All') + ' ' + tr(cap(p.type)).toLowerCase(), onclick: set('type') }, img(`icons/${p.type}.webp`)), el('button', { label: tr('All') + ' ' + tr(cap(p.colour)).toLowerCase(), onclick: set('colour'), html: `<i class="dot" style="--c:${HEX[p.colour]}"></i>` }));
+  if (p.brand) f.append(el('button', { className: 'word', onclick: set('brand') }, raw(p.brand)));
   f.append(el('button', { className: 'word', onclick: set('style') }, p.style));
-  f.append(el('button', { label: 'Edit', html: icon('dots'), onclick: () => { S.editing = !S.editing; unfold(p.id, true); const e = document.querySelector('.edit'); if (e) scrollBy({ top: Math.max(0, e.getBoundingClientRect().bottom - (innerHeight - 90)), behavior: 'smooth' }); } }));
-  f.append(el('button', { className: 'wear' + (on ? ' on' : ''), label: on ? 'Take out of fit' : 'Add to fit', html: icon(on ? 'tick' : 'plus'), onclick: () => { on ? takeOff(p.id) : putOn([p.id]); showFit(true); f.replaceWith(facts(p)); } }));
+  f.append(el('button', { className: 'change' + (S.editing ? ' on' : ''), label: S.editing ? 'Done' : 'Edit', html: icon(S.editing ? 'tick' : 'pencil'), onclick: () => { S.editing = !S.editing; unfold(p.id, true); const e = document.querySelector('.edit'); if (e) scrollBy({ top: Math.max(0, e.getBoundingClientRect().bottom - (innerHeight - 90)), behavior: 'smooth' }); } }));
   return f;
+}
+// in the corners of the open piece: into the fit, and delete
+function wear(p) { const on = S.fit.includes(p.id), b = el('button', { className: 'corner wear' + (on ? ' on' : ''), label: on ? 'Take out of fit' : 'Add to fit', html: icon(on ? 'tick' : 'plus'), onclick: () => { on ? takeOff(p.id) : putOn([p.id]); showFit(true); } }); return b; }
+const bin = (p) => el('button', { className: 'corner bin', label: 'Delete', html: icon('trash'), onclick: () => remove(p) });
+// one tap deletes; for a few seconds everything just deleted can come back together
+let bye = [], byeAt = 0;
+async function remove(p) {
+  if (Date.now() - byeAt < 450) return; // the second half of a double tap must not take the next piece too
+  if (Date.now() - byeAt > 6000) bye = []; byeAt = Date.now();
+  const old = saved.pieces[p.id], edit = saved.edits[p.id]; passOn(p);
+  const ok = await save(() => old ? store.remove('pieces', p.id) : store.put('edits', p.id, { ...edit, gone: true })); if (!ok) { S.open = p.id; return drawGrid(); }
+  bye.push(() => old ? store.put('pieces', p.id, old) : edit ? store.put('edits', p.id, edit) : store.remove('edits', p.id)); const all = bye;
+  say(all.length > 1 ? `${tr('Deleted')} (${all.length})` : 'Deleted', async () => { bye = []; for (const f of all) await f(); });
+}
+// a piece that leaves the grid hands the open place to its neighbour
+function passOn(p) { const i = shown.findIndex((q) => q.id === p.id), n = shown[i + 1] || shown[i - 1]; if (S.open === p.id) S.next = n?.id; }
+// the piece before or after, in the same place on the screen; editing stays open
+function turn(d) {
+  const n = shown[shown.findIndex((p) => p.id === S.open) + d]; if (!n) return false;
+  const was = document.querySelector('.open'), top = was.getBoundingClientRect().top, at = [...was.querySelectorAll('.edit .row')].map((r) => r.scrollLeft); unfold(n.id, true);
+  const now = document.querySelector('.open'); now.style.transition = 'none'; scrollBy(0, now.getBoundingClientRect().top - top); now.querySelectorAll('.edit .row').forEach((r, i) => { r.scrollLeft = at[i] || 0; });
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) now.querySelector('.big .pic').animate([{ transform: `translateX(${d * 60}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 280, easing: 'cubic-bezier(.22,.8,.2,1)' });
+  return true;
 }
 const typeRow = (now, pick, list = TYPES) => el('div', { className: 'row types' }, ...list.map((t) => el('button', { label: cap(t), 'aria-pressed': String(now === t), onclick: () => pick(t) }, img(`icons/${t}.webp`))));
 // the fits of one type, drawn in the piece's own look
@@ -110,10 +133,9 @@ function keepRows(box, draw) { const at = [...box.querySelectorAll('.row')].map(
 function editor(p) {
   const change = (d) => save(() => store.put('edits', p.id, { ...saved.edits[p.id], ...d }));
   const brand = el('input', { id: 'brand', value: p.brand || '', placeholder: 'Brand', label: 'Brand', maxLength: 40, onchange: (e) => change({ brand: e.target.value.trim() }) });
-const bin = el('button', { label: 'Delete', html: icon('trash'), onclick: () => { const old = saved.pieces[p.id]; save(async () => { await store.remove('pieces', p.id); say('Deleted', () => store.put('pieces', p.id, old)); }); } });
-  const boxed = el('button', { label: p.archived ? 'Back to wardrobe' : 'Archive', html: icon('box', p.archived), onclick: () => change({ archived: !p.archived }).then((ok) => ok && say(p.archived ? 'Back' : 'Archived', () => store.put('edits', p.id, { ...saved.edits[p.id], archived: !!p.archived }))) });
+  const boxed = el('button', { label: p.archived ? 'Back to wardrobe' : 'Put in the archive', html: icon('box', p.archived), onclick: () => { passOn(p); change({ archived: !p.archived }).then((ok) => ok && say(p.archived ? 'Back' : 'Archived', () => store.put('edits', p.id, { ...saved.edits[p.id], archived: !!p.archived }))); } });
   return el('div', { className: 'edit' }, typeRow(p.type, (type) => change({ type, form: SHAPES[type][0] })), shapeRow(p, (form) => change({ form })), dotRow(p.colour, (colour) => change({ colour, color: HEX[colour], cloth: null })),
-    el('div', { className: 'row words' }, ...STYLES.map((s) => el('button', { 'aria-pressed': String(p.style === s), onclick: () => change({ style: s }) }, s))), el('div', { className: 'row last' }, brand, boxed, p.added && bin));
+    el('div', { className: 'row words' }, ...STYLES.map((s) => el('button', { 'aria-pressed': String(p.style === s), onclick: () => change({ style: s }) }, s))), el('div', { className: 'row last' }, brand, boxed));
 }
 
 /* ---------- filters ---------- */
@@ -122,18 +144,19 @@ function drawFilters() {
   const live = P.filter((p) => !p.archived), count = (k) => live.reduce((m, p) => p[k] ? { ...m, [p[k]]: (m[p[k]] || 0) + 1 } : m, {});
   const brands = count('brand'), types = count('type'), colours = count('colour'), word = (label, k, v) => el('button', { 'aria-pressed': String(f[k] === v), onclick: () => pick(k)(v) }, label);
   keepRows($('filters'), () => $('filters').replaceChildren(typeRow(f.type, pick('type'), TYPES.filter((t) => types[t] || f.type === t)), dotRow(f.colour, pick('colour'), Object.keys(HEX).filter((c) => colours[c] || f.colour === c)),
-    el('div', { className: 'row words' }, P.some((p) => p.archived) && word('Archive', 'archived', true), Object.keys(f).length && el('button', { className: 'all', label: 'Show everything', html: icon('x'), onclick: showAll }), ...STYLES.map((s) => word(s, 'style', s)), ...Object.keys(brands).sort((a, b) => brands[b] - brands[a]).map((b) => word(b, 'brand', b)))));
+    el('div', { className: 'row words' }, P.some((p) => p.archived) && word('Archive', 'archived', true), Object.keys(f).length && el('button', { className: 'all', label: 'Show everything', html: icon('x'), onclick: showAll }), ...STYLES.map((s) => word(s, 'style', s)), ...Object.keys(brands).sort((a, b) => brands[b] - brands[a]).map((b) => word(raw(b), 'brand', b)))));
 }
 const showAll = () => { S.filter = {}; fold(); filtered(); scrollTo(0, 0); };
 function filtered() { remember(); drawGrid(); if (!$('filters').hidden) drawFilters(); drawDock(); }
 
 /* ---------- fit ---------- */
-const BOX = { top: [498, 610], shirt: [498, 610], neck: [230, 380], outer: [500, 640], bottom: [330, 704], shoes: [250, 170], bag: [230, 330], hat: [190, 150], socks: [130, 110], glasses: [170, 60],
-  dress: [430, 700], 'dress-tee': [501, 700], 'dress-sleeves': [501, 700], 'dress-long': [430, 995], 'dress-long-tee': [500, 995], 'dress-long-sleeves': [500, 995], coat: [490, 900], backpack: [250, 300], skirt: [436, 340], 'skirt-long': [470, 664] }; // by shape where a type has very different sizes
+const BOX = { top: [498, 610], shirt: [498, 610], neck: [230, 380], outer: [500, 640], bottom: [330, 704], shoes: [235, 170], bag: [230, 330], hat: [190, 150], socks: [130, 110], glasses: [150, 60], dress: [430, 700], backpack: [250, 300] };
+// clothes with a length in cm keep their true sizes next to each other, the rest fits a box
+const sized = (p) => { const cm = FORMS[p.form]?.cm, [bw, bh] = BOX[p.form] || BOX[p.cat]; return cm ? cm * 6.9 / p.h : Math.min(bw / p.w, bh / p.h); };
 const LAYER = ['outer', 'bag', 'bottom', 'dress', 'shirt', 'top', 'neck', 'socks', 'shoes', 'hat', 'glasses'];
 // a fit laid flat: where each picture goes in a box of W by H
 function layFlat(ps, W, H, most = 0.8) {
-  const o = {}; ps.forEach((p) => { const [bw, bh] = BOX[p.form] || BOX[p.cat], s = Math.min(bw / p.w, bh / p.h); o[p.cat] = { p, w: p.w * s, h: p.h * s }; });
+  const o = {}; ps.forEach((p) => { const s = sized(p); o[p.cat] = { p, w: p.w * s, h: p.h * s }; });
   const { bottom, shoes, bag, hat, socks, glasses, neck } = o, out = [], tops = [o.outer, o.shirt, o.top, o.dress].filter(Boolean), many = tops.length - 1;
   const put = (e, x, y) => e && out.push({ ...e, x: x - e.w / 2, y });
   put(hat, 0, 0); let y = hat ? hat.h + 14 : 0; put(glasses, 0, y); if (glasses) y += glasses.h + 14;
@@ -171,11 +194,11 @@ function drawFit() {
     const keep = new Set(next); [...flat.children].forEach((c) => keep.has(c) || c.remove()); next.forEach((n, i) => { if (flat.children[i] !== n) flat.insertBefore(n, flat.children[i] || null); });
     if (!ps.length) flat.append(el('div', { className: 'hint' }, img('icons/tee.webp')));
   }
-  $('worn').replaceChildren(...ps.map((p) => el('button', { label: 'Take off ' + p.name, onclick: () => takeOff(p.id) }, Paint.pic(p))));
+  $('worn').replaceChildren(...ps.map((p) => el('button', { label: tr('Take off') + ' ' + p.name, onclick: () => takeOff(p.id) }, Paint.pic(p))));
   const mine = FITS.find((f) => sameFit(f.ids));
   $('tools').replaceChildren(el('button', { label: 'Close fit', html: icon('x'), onclick: () => { if ($('look').hidden) return showFit(false); $('look').hidden = true; drawFit(); } }), el('button', { className: mine ? 'on' : '', label: mine ? 'Remove from saved fits' : 'Save fit', html: icon('heart', mine), disabled: !ps.length, onclick: () => like(mine) }), el('button', { label: 'Shuffle', html: icon('shuffle'), onclick: shuffle }), ...gated && $('look').hidden ? [el('button', { label: 'How I look', html: icon('face'), onclick: showMe })] : []);
   const at = $('fits').scrollLeft;
-  $('fits').replaceChildren(...FITS.map((f, i) => { const b = el('button', { label: 'Saved fit ' + (i + 1), 'aria-pressed': String(f === mine) }); b.dataset.fit = f.id; b.append(...flatPics(f.ids.map((id) => byId.get(id)), 56, 70, true).map((im) => { im.style.left = parseFloat(im.style.left) + 4 + 'px'; im.style.top = parseFloat(im.style.top) + 4 + 'px'; return im; })); return b; }));
+  $('fits').replaceChildren(...FITS.map((f, i) => { const b = el('button', { label: tr('Saved fit') + ' ' + (i + 1), 'aria-pressed': String(f === mine) }); b.dataset.fit = f.id; b.append(...flatPics(f.ids.map((id) => byId.get(id)), 56, 70, true).map((im) => { im.style.left = parseFloat(im.style.left) + 4 + 'px'; im.style.top = parseFloat(im.style.top) + 4 + 'px'; return im; })); return b; }));
   $('fits').scrollLeft = at; $('fits').hidden = !$('look').hidden; drawLook();
 }
 // one piece per place; a shirt hangs open over a tee and shows its collar under a sweater, but doesn't go with a hoodie, a fleece or another collar; a dress takes the place of top and bottom, only leggings go under it
@@ -188,7 +211,7 @@ function putOn(ids, whole) {
   changedFit();
 }
 function takeOff(id) { S.fit = S.fit.filter((i) => i !== id); changedFit(); }
-function changedFit() { remember(); drawFit(); drawDock(); const f = document.querySelector('.facts'); if (f && S.open) f.replaceWith(facts(byId.get(S.open))); }
+function changedFit() { remember(); drawFit(); drawDock(); const f = document.querySelector('.facts'); if (f && S.open) document.querySelector('.card .wear').replaceWith(wear(byId.get(S.open))); }
 function showFit(on) { if ($('fit').hidden !== on) return; $('fit').hidden = !on; document.body.classList.toggle('fitting', on); if (on) $('filters').hidden = true; else $('look').hidden = true; drawDock(); drawFit(); }
 async function like(mine) {
   if (!mine) return save(() => store.put('fits', newId(), { ids: worn(), at: Date.now() }));
@@ -202,7 +225,7 @@ function shuffle() {
 }
 
 /* ---------- drag: hold a piece, or pull a saved fit, and drop it on the figure ---------- */
-let press = null, drag = null, quiet = 0;
+let press = null, drag = null, quiet = 0, swipe = null;
 const inStage = (x, y) => { const r = $('stage').getBoundingClientRect(); return !$('fit').hidden && x > r.left - 50 && x < r.right + 50 && y > r.top - 20 && y < r.bottom + 10; };
 document.addEventListener('pointerdown', (e) => {
   const t = e.target.closest('[data-piece], [data-fit]'); if (!t || e.button || drag) return;
@@ -211,14 +234,21 @@ document.addEventListener('pointerdown', (e) => {
 });
 document.addEventListener('pointermove', (e) => {
   if (drag && e.pointerId === drag.id) return moveGhost(e.clientX, e.clientY);
+  if (swipe && e.pointerId === swipe.id) { const d = e.clientX - swipe.x, end = !shown[shown.findIndex((p) => p.id === S.open) - Math.sign(d)]; swipe.d = d; swipe.pic.style.transform = `translateX(${end ? d / 4 : d}px)`; return; }
   if (!press || e.pointerId !== press.id) return;
   const dx = Math.abs(e.clientX - press.x), dy = Math.abs(e.clientY - press.y);
   if (!press.touch ? dx + dy > 6 : press.t.dataset.fit && dy > 8 && dy > dx) lift(e.clientX, e.clientY);
-  else if (press.touch && dx + dy > 10) letGo();
+  else if (press.touch && dx + dy > 10) { // sideways on the open piece: to the next one
+    if (press.t.classList.contains('big') && dx > dy) swipe = { id: e.pointerId, x: press.x, d: 0, at: e.timeStamp, pic: press.t.firstChild }; letGo();
+  }
 });
 const letGo = () => { clearTimeout(press?.timer); press = null; };
-document.addEventListener('pointerup', (e) => { letGo(); if (drag && e.pointerId === drag.id) drop(e.clientX, e.clientY); });
-document.addEventListener('pointercancel', (e) => { letGo(); if (drag && e.pointerId === drag.id) endDrag(); });
+function endSwipe(go, t) {
+  const { d, at, pic } = swipe; swipe = null; quiet = Date.now(); if (go && Math.abs(d) > (t - at < 250 ? 24 : 70) && turn(d < 0 ? 1 : -1)) return;
+  pic.animate([{ transform: pic.style.transform || 'none' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.34,1.56,.64,1)' }); pic.style.transform = '';
+}
+document.addEventListener('pointerup', (e) => { if (swipe && e.pointerId === swipe.id) return endSwipe(true, e.timeStamp); letGo(); if (drag && e.pointerId === drag.id) drop(e.clientX, e.clientY); });
+document.addEventListener('pointercancel', (e) => { if (swipe && e.pointerId === swipe.id) return endSwipe(false); letGo(); if (drag && e.pointerId === drag.id) endDrag(); });
 document.addEventListener('touchmove', (e) => { if (drag) e.preventDefault(); }, { passive: false });
 document.addEventListener('contextmenu', (e) => { if (e.target.closest('[data-piece], [data-fit]')) e.preventDefault(); });
 document.addEventListener('dragstart', (e) => e.preventDefault());
@@ -247,7 +277,7 @@ addEventListener('keydown', (e) => {
   if (e.target.matches('input')) return;
   if (e.key === 'Escape') { if (drag) endDrag(); else if (!$('add').hidden) $('addbar').firstChild?.click(); else if (S.open) { const c = cellOf(S.open); fold(); c?.focus({ preventScroll: true }); } else if (!($('filters').hidden && $('more').hidden)) { $('filters').hidden = $('more').hidden = true; drawDock(); } else showFit(false); }
   const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-  if (step && S.open && $('add').hidden) { const n = shown[shown.findIndex((p) => p.id === S.open) + step]; if (n) { e.preventDefault(); S.editing = false; unfold(n.id); } }
+  if (step && S.open && $('add').hidden) { const n = shown[shown.findIndex((p) => p.id === S.open) + step]; if (n) { e.preventDefault(); turn(step); } }
 });
 
 /* ---------- dock ---------- */
@@ -325,7 +355,10 @@ async function fromLink(u) {
   if (!b?.type.startsWith('image/')) throw new Say('This site keeps its pictures to itself. Copy the picture, not the link.');
   return b;
 }
-$('more').append(...[['photo', 'Photos', () => $('file').click()], ['paste', 'Paste', pasteNow]].map(([i, t, onclick]) => el('button', { onclick, html: icon(i) + t })));
+function drawMore() {
+  const b = (i, t, onclick) => el('button', { onclick, html: icon(i) + tr(t) });
+  $('more').replaceChildren(b('photo', 'Photos', () => $('file').click()), b('paste', 'Paste', pasteNow), gated ? b('face', 'Me', () => showMe()) : el('button', { onclick: () => speak(speaks() === 'fr' ? 'en' : 'fr') }, raw(speaks() === 'fr' ? 'English' : 'Français')));
+}
 // one photo: the picture, then the clothes in it. The next one is read while this one is being looked at.
 const batch = { at: 0, of: 0 };
 async function readPhoto(j) {
@@ -343,8 +376,8 @@ const begin = (j) => { if (!j.ready) { j.ready = readPhoto(j); j.ready.catch(() 
 const readAhead = () => { if (queue[0] && !$('add').hidden) begin(queue[0]); };
 async function nextPhoto() {
   const j = queue.shift(); if (!j) { $('add').hidden = true; return; } batch.at++;
-  const box = $('found'), msg = $('msg'), count = batch.of > 1 ? `${batch.at} of ${batch.of}` : ''; let gone = false, items = [], now = null;
-  const tell = (t) => { msg.textContent = [count, t].filter(Boolean).join(' · '); };
+  const box = $('found'), msg = $('msg'), count = batch.of > 1 ? `${batch.at} ${tr('of')} ${batch.of}` : ''; let gone = false, items = [], now = null;
+  const tell = (t) => { msg.textContent = [count, tr(t)?.replace('Getting ready', tr('Getting ready'))].filter(Boolean).join(' · '); };
   const done = () => { gone = j.gone = true; j.tell = null; URL.revokeObjectURL(j.url); nextPhoto(); };
   const go = el('button', { className: 'go', label: 'Add to wardrobe', html: icon('tick'), disabled: true });
   $('addbar').replaceChildren(el('button', { label: 'Skip photo', html: icon('x'), onclick: done }), go);
@@ -369,8 +402,17 @@ async function nextPhoto() {
   } catch (e) { console.error('photo', e); if (!gone) { tell(e instanceof Say ? e.message : 'This photo did not work'); box.replaceChildren(); readAhead(); } }
 }
 
+/* ---------- language ---------- */
+const langRow = () => ['Français', 'English'].map((t, i) => { const l = ['fr', 'en'][i]; return el('button', { type: 'button', lang: l, 'aria-pressed': String(speaks() === l), onclick: () => speak(l, true) }, raw(t)); });
+function speak(l, keep) {
+  lang = l; try { localStorage.lang = l; } catch {} inWords(); redraw(); if (!$('sign').hidden) askSignIn();
+  if (keep && gated && Account.session && store) store.put('me', 'me', { ...me(), lang: l }).catch((e) => console.error('lang', e)); // so the next phone or computer knows
+}
+// what is on the page from the start
+function inWords() { document.documentElement.lang = speaks(); document.title = tr('Wardrobe'); document.querySelectorAll('body > [aria-label], #fit > [aria-label]').forEach((e) => { e.dataset.says ||= e.getAttribute('aria-label'); e.setAttribute('aria-label', tr(e.dataset.says)); }); $('dock').replaceChildren(); drawMore(); }
+
 /* ---------- start ---------- */
 let resized, width = innerWidth; addEventListener('resize', () => { clearTimeout(resized); resized = setTimeout(() => { if (innerWidth !== width) { width = innerWidth; drawGrid(); } drawFit(); }, 120); });
 function redraw() { rebuild(); const had = document.activeElement?.id === 'brand'; if (!had) drawGrid(); if (!$('filters').hidden) drawFilters(); drawFit(); drawDock(); }
-rebuild(); drawGrid(); drawDock();
-openStore((kind, data) => { saved[kind] = data; if (store) redraw(); }).then((s) => { store = s; redraw(); }).catch((e) => { console.error('store', e); say(Account.session ? 'No connection. Reload to try again.' : 'Changes will not be saved here'); });
+inWords(); rebuild(); drawGrid(); drawDock();
+openStore((kind, data) => { saved[kind] = data; if (kind === 'me' && !lang && ['fr', 'en'].includes(data.me?.lang)) { lang = data.me.lang; inWords(); } if (store) redraw(); }).then((s) => { store = s; redraw(); }).catch((e) => { console.error('store', e); say(Account.session ? 'No connection. Reload to try again.' : 'Changes will not be saved here'); });
