@@ -34,6 +34,8 @@ def cut(k,seed='1',src=None,holes=250,lo=None,out='/home/user/w/new/forms',sprea
         fg&=~poly([[0,Z['under'][0][1]]]+Z['under']+[[w,Z['under'][-1][1]],[w,h],[0,h]]);
         if 'sole' in Z:part=poly(Z['sole']+Z['under'][::-1]);fg|=part
         lb,m=nd.label(fg);sz=nd.sum(fg,lb,range(1,m+1));fg=lb==1+np.argmax(sz)
+    laces=None
+    if Z and 'laces' in Z:laces=np.any([poly(q) for q in Z['laces']],0);laces=nd.binary_opening(laces&(L>150),iterations=1);f0=nd.binary_fill_holes(fg|laces);laces=nd.binary_propagation(laces,mask=laces|(f0&~fg)|(nd.binary_dilation(laces,iterations=2)&f0&(L>238)));laces=(G(laces.astype('f4'),1.6)>.5)&f0;fg=f0
     al=np.clip((G(nd.binary_erosion(fg,iterations=1).astype('f4'),2.0)-.42)/.36,0,1)
     i=nd.distance_transform_edt(~nd.binary_erosion(fg,iterations=3),return_distances=False,return_indices=True);S=L[i[0],i[1]]
     ok=al>.95;med=np.median(S[ok]);s=np.log(np.maximum(S,6)/med)
@@ -42,12 +44,17 @@ def cut(k,seed='1',src=None,holes=250,lo=None,out='/home/user/w/new/forms',sprea
     lens=a[...,2]-a[...,0]>8 if k=='glasses' else None
     if lens is not None:lens=nd.binary_fill_holes(nd.binary_opening((L<130)&lens,iterations=3));part=lens
     if part is not None:q=part&ok;s=np.where(part,np.clip((s-np.median(s[q]))*(.8 if k!='sneakers' else 2),-.9,.3)-.02,s)
+    if Z and 'wipe' in Z:   # lettering moulded in the sole
+        W=poly(Z['wipe']);L=np.where(W,np.clip(L,205,255),L);L=np.where(W,G(L,5),L)
+    if Z and Z.get('calm'):   # mesh without glitter, a sole in one dark material, laces with a little shade of their own
+        up=ok&~part&~laces;m0=up.astype('f4');lo=G(s*m0,2.2)/np.maximum(G(m0,2.2),.02);s=np.where(up,(lo-np.median(lo[up]))*.8+(s-lo)*.3,s)
+        pm=part.astype('f4');ls=np.log(np.maximum(L,8));pl=G(ls*pm,7)/np.maximum(G(pm,7),.02);s=np.where(part,np.clip(.3*(ls-pl),-.3,.12)+np.where(G((L>120)*pm,1)>.5,.16,-.08),s);s=np.where(laces,np.clip(np.log(np.maximum(L,90)/250),-.4,.0)*1.1,s)
     tan=(a[...,0]-a[...,2]>22)&fg if k=='heels' else None
     s=np.where(s>.3,.3+(s-.3)*.5,s);v=(np.exp(np.clip(s,-1.9,.5))*150).clip(0,255)
     al=al*255
     if k in LEVEL:v,al=level(v,al)
     full=np.zeros((h,w,4),'f4')
-    for M,c in((part,Z and Z.get('color') or '#2a2c33'),(tan,'#c79a75')):
+    for M,c in((part,Z and Z.get('color') or '#2a2c33'),(tan,'#c79a75'),(laces,'#ece9e4')):
         if M is None:continue
         e=np.clip(G(nd.binary_dilation(M,iterations=1).astype('f4'),1)*1.15,0,1)*255;full=np.where(M[...,None]|(e>full[...,3])[...,None],np.dstack([np.full((h,w),int(c[i:i+2],16)) for i in(1,3,5)]+[e]),full)
     if k=='shorts':   # shorter legs: the part below the crotch takes half its height

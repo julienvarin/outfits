@@ -38,7 +38,7 @@ const FORMS = {
   "skirt-long": {"w": 557, "h": 1040, "type": "skirt", "cm": 82},
   "sneakers": {"w": 760, "h": 322, "type": "shoes", "parts": true},
   "boots": {"w": 760, "h": 590, "type": "shoes", "parts": true},
-  "hikers": {"w": 760, "h": 611, "type": "shoes", "parts": true},
+  "hikers": {"w": 760, "h": 396, "type": "shoes", "parts": true},
   "loafers": {"w": 760, "h": 282, "type": "shoes", "parts": true},
   "clogs": {"w": 760, "h": 422, "type": "shoes"},
   "sandals": {"w": 760, "h": 560, "type": "shoes"},
